@@ -6,6 +6,15 @@
 node_modules
 *.cache
 /var
-.ddev/*adminer*
+.claude/skills/playwright-cli
+.claude/*local*
+.playwright/
+.ddev/**/*adminer*
+.ddev/**/*assistant-claude*
+.ddev/**/*gitleaks*
+.ddev/**/*playwright*
+.ddev/**/*phpmyadmin*
 .ddev/addon-metadata
 /Documentation-GENERATED-temp
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
