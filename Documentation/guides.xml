@@ -15,8 +15,8 @@
              interlink-shortcode="r3h6/oauth2-server"
   />
   <project title="TYPO3 OAuth2 Server"
-           release="2.0"
-           version="2.0.1"
+           release="2.1"
+           version="2.1.0"
            copyright="since 2020 by R3H6 and contributors"
   />
 </guides>
