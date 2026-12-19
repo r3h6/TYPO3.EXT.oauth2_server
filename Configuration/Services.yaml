@@ -11,6 +11,9 @@ services:
     resource: '../Classes/Controller/*'
     public: true
 
+  R3H6\Oauth2Server\DataProcessing\ConsentProcessor:
+    public: true
+
   R3H6\Oauth2Server\Domain\Bridge\RequestEvent:
     public: true
 

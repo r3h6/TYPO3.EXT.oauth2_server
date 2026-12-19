@@ -54,6 +54,14 @@ final class ConsentFlowTest extends ApplicationTestCase
     }
 
     #[Test]
+    public function consentPageIsDeniedWithoutAuthorizationRequest(): void
+    {
+        $response = $this->request('https://localhost/consent');
+
+        self::assertSame(403, $response->getStatusCode());
+    }
+
+    #[Test]
     public function approvedAuthorizationCodeIsExchangedForWorkingAccessToken(): void
     {
         $this->startAuthorization('read');

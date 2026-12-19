@@ -1,0 +1,15 @@
+tt_content.oauth2server_consent =< lib.contentElement
+tt_content.oauth2server_consent {
+  templateName = Generic
+  20 = COA_INT
+  20 {
+    10 = FLUIDTEMPLATE
+    10 {
+      templateName = Consent/Show
+      templateRootPaths.0 = EXT:oauth2_server/Resources/Private/Templates/
+      layoutRootPaths.0 = EXT:oauth2_server/Resources/Private/Layouts/
+      partialRootPaths.0 = EXT:oauth2_server/Resources/Private/Partials/
+      dataProcessing.10 = R3H6\Oauth2Server\DataProcessing\ConsentProcessor
+    }
+  }
+}
