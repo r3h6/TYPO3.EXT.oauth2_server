@@ -62,6 +62,24 @@ final class ConsentFlowTest extends ApplicationTestCase
     }
 
     #[Test]
+    public function consentIsRequiredForScopesMissingInValidAccessToken(): void
+    {
+        $this->insertAccessToken('read');
+
+        $this->startAuthorization('read write');
+    }
+
+    #[Test]
+    public function consentIsSkippedForScopesCoveredByValidAccessToken(): void
+    {
+        $this->insertAccessToken('read, write');
+
+        $response = $this->authorize('read');
+
+        self::assertStringStartsWith('https://localhost/redirect?code=', $response->getHeaderLine('Location'), (string)$response->getBody());
+    }
+
+    #[Test]
     public function approvedAuthorizationCodeIsExchangedForWorkingAccessToken(): void
     {
         $this->startAuthorization('read');
@@ -115,16 +133,33 @@ final class ConsentFlowTest extends ApplicationTestCase
         self::assertStringContainsString('Invalid request token', (string)$response->getBody());
     }
 
+    private function insertAccessToken(string $scopes): void
+    {
+        $table = 'tx_oauth2server_domain_model_accesstoken';
+        $this->getConnectionPool()->getConnectionForTable($table)->insert($table, [
+            'identifier' => 'token',
+            'expires_at' => time() + 3600,
+            'user' => '1',
+            'client' => self::CLIENT,
+            'scopes' => $scopes,
+        ]);
+    }
+
     private function startAuthorization(string $scope): void
     {
-        $response = $this->request('https://localhost/oauth2/authorize?' . http_build_query([
+        $response = $this->authorize($scope);
+        self::assertSame('https://localhost/consent', $response->getHeaderLine('Location'), (string)$response->getBody());
+    }
+
+    private function authorize(string $scope): ResponseInterface
+    {
+        return $this->request('https://localhost/oauth2/authorize?' . http_build_query([
             'response_type' => 'code',
             'client_id' => self::CLIENT,
             'redirect_uri' => 'https://localhost/redirect',
             'state' => 'bwqjmz2j2gs',
             'scope' => $scope,
         ]));
-        self::assertSame('https://localhost/consent', $response->getHeaderLine('Location'), (string)$response->getBody());
     }
 
     private function submitConsentForm(string $buttonClass): ResponseInterface

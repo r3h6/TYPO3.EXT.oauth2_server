@@ -66,6 +66,8 @@ class AccessTokenRepository extends AbstractTokenRepository implements AccessTok
     }
 
     /**
+     * Checks if the latest valid token of the user covers all given scopes.
+     *
      * @param string[] $scopes
      */
     public function hasValidAccessToken(string $userId, string $clientId, array $scopes): bool
@@ -84,6 +86,6 @@ class AccessTokenRepository extends AbstractTokenRepository implements AccessTok
             ->executeQuery()
             ->fetchOne();
 
-        return $tokenScopes !== false && array_diff(GeneralUtility::trimExplode(',', (string)$tokenScopes), $scopes) === [];
+        return $tokenScopes !== false && array_diff($scopes, GeneralUtility::trimExplode(',', (string)$tokenScopes)) === [];
     }
 }
