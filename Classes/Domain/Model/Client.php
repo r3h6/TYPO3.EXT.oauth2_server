@@ -41,6 +41,11 @@ class Client implements ClientEntityInterface
         $this->grantType = $grantType;
     }
 
+    public function supportsGrantType(string $grantType): bool
+    {
+        return GeneralUtility::inList($this->grantType, $grantType);
+    }
+
     public function getSecret(): ?string
     {
         return $this->secret;
