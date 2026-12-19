@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace R3H6\Oauth2Server\Tests\Functional;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -23,6 +25,9 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 
 final class RevokeTokenTest extends ApplicationTestCase
 {
+    private const ACCESS_TOKEN_CLIENT = 'fc17757d-aa0c-481d-96d7-c2504ce7199f';
+    private const REFRESH_TOKEN_CLIENT = 'a491f467-deaa-4bd1-b095-43811001f2b4';
+
     #[Test]
     public function revokeAccessToken(): void
     {
@@ -57,5 +62,135 @@ final class RevokeTokenTest extends ApplicationTestCase
         $response = $this->executeFrontendSubRequest($request, $context);
         self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
         $this->assertCSVDataSet(__DIR__ . '/Assertions/revokedRefreshToken.csv');
+    }
+
+    #[Test]
+    public function publicClientRevokesAccessTokenWithoutSecret(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+        $this->makeClientPublic(self::ACCESS_TOKEN_CLIENT);
+
+        $response = $this->requestRevocation([
+            'token' => self::ACCESS_TOKEN,
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/Assertions/revokedAccessToken.csv');
+    }
+
+    #[Test]
+    public function publicClientRevokesRefreshTokenWithoutSecret(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/refreshToken.csv');
+        $this->makeClientPublic(self::REFRESH_TOKEN_CLIENT);
+
+        $response = $this->requestRevocation([
+            'token' => self::REFRESH_TOKEN,
+            'client_id' => self::REFRESH_TOKEN_CLIENT,
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/Assertions/revokedRefreshToken.csv');
+    }
+
+    #[Test]
+    public function publicClientCannotRevokeAccessTokenOfAnotherClient(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+        $this->makeClientPublic(self::REFRESH_TOKEN_CLIENT);
+
+        $response = $this->requestRevocation([
+            'token' => self::ACCESS_TOKEN,
+            'client_id' => self::REFRESH_TOKEN_CLIENT,
+        ]);
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertStringContainsString('access_denied', (string)$response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+    }
+
+    #[Test]
+    public function publicClientCannotRevokeRefreshTokenOfAnotherClient(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/refreshToken.csv');
+        $this->makeClientPublic(self::ACCESS_TOKEN_CLIENT);
+
+        $response = $this->requestRevocation([
+            'token' => self::REFRESH_TOKEN,
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+        ]);
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertStringContainsString('access_denied', (string)$response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/refreshToken.csv');
+    }
+
+    /**
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function invalidClientCredentials(): array
+    {
+        return [
+            'confidential client without secret' => [['client_id' => self::ACCESS_TOKEN_CLIENT]],
+            'confidential client with wrong secret' => [['client_id' => self::ACCESS_TOKEN_CLIENT, 'client_secret' => 'wrong']],
+            'unknown client' => [['client_id' => 'unknown']],
+            'no client' => [[]],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $credentials
+     */
+    #[Test]
+    #[DataProvider('invalidClientCredentials')]
+    public function revocationWithInvalidClientCredentialsIsRejected(array $credentials): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+
+        $response = $this->requestRevocation(['token' => self::ACCESS_TOKEN] + $credentials);
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertStringContainsString('invalid_client', (string)$response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+    }
+
+    #[Test]
+    public function basicAuthorizationWithoutSecretIsRejectedForConfidentialClient(): void
+    {
+        $request = (new InternalRequest('https://localhost/oauth2/revoke'))
+            ->withMethod('POST')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withHeader('Authorization', 'Basic ' . base64_encode(self::ACCESS_TOKEN_CLIENT))
+            ->withBody((new StreamFactory())->createStream(http_build_query(['token' => self::ACCESS_TOKEN])));
+
+        $response = $this->executeFrontendSubRequest($request, new InternalRequestContext());
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertStringContainsString('invalid_client', (string)$response->getBody());
+    }
+
+    private function makeClientPublic(string $clientIdentifier): void
+    {
+        $this->getConnectionPool()
+            ->getConnectionForTable('tx_oauth2server_domain_model_client')
+            ->update(
+                'tx_oauth2server_domain_model_client',
+                ['is_confidential' => 0, 'secret' => ''],
+                ['identifier' => $clientIdentifier]
+            );
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function requestRevocation(array $parameters): ResponseInterface
+    {
+        $request = (new InternalRequest('https://localhost/oauth2/revoke'))
+            ->withMethod('POST')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withBody((new StreamFactory())->createStream(http_build_query($parameters)));
+
+        return $this->executeFrontendSubRequest($request, new InternalRequestContext());
     }
 }
