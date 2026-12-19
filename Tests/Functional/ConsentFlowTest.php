@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace R3H6\Oauth2Server\Tests\Functional;
+
+use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
+use TYPO3\CMS\Core\Http\StreamFactory;
+use TYPO3\CMS\Core\Session\UserSessionManager;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
+
+/***
+ *
+ * This file is part of the "OAuth2 Server" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ *
+ ***/
+
+final class ConsentFlowTest extends ApplicationTestCase
+{
+    private const CLIENT = 'test0000-0000-0000-0000-000000000001';
+
+    /** @var array<string, string> */
+    private array $cookies = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->insert('tt_content', [
+            'pid' => 2,
+            'CType' => 'oauth2server_consent',
+            'colPos' => 0,
+        ]);
+        $sessionManager = UserSessionManager::create('FE');
+        $session = $sessionManager->elevateToFixatedUserSession($sessionManager->createAnonymousSession(), 1);
+        $this->cookies = ['fe_typo_user' => $session->getJwt()];
+    }
+
+    #[Test]
+    public function consentPageShowsClientAndRequestedScopes(): void
+    {
+        $this->startAuthorization('read write');
+
+        $response = $this->request('https://localhost/consent');
+
+        $body = (string)$response->getBody();
+        self::assertSame(200, $response->getStatusCode(), $body);
+        self::assertStringContainsString('<em>Test1</em> requested access to:', $body);
+        self::assertStringContainsString('<li>read</li>', $body);
+        self::assertStringContainsString('<li>write</li>', $body);
+    }
+
+    #[Test]
+    public function approvedAuthorizationCodeIsExchangedForWorkingAccessToken(): void
+    {
+        $this->startAuthorization('read');
+
+        $response = $this->submitConsentForm('btn-approve');
+
+        $location = $response->getHeaderLine('Location');
+        self::assertStringStartsWith('https://localhost/redirect?code=', $location, (string)$response->getBody());
+        $tokens = $this->exchangeCode($this->getQueryParameter($location, 'code'));
+        self::assertArrayHasKey('access_token', $tokens);
+
+        $this->cookies = [];
+        $resource = $this->executeFrontendSubRequest(
+            (new InternalRequest('https://localhost/test/valid-scopes'))
+                ->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+        );
+        self::assertStringContainsString('Hello World!', (string)$resource->getBody());
+    }
+
+    #[Test]
+    public function authorizationCodeCanOnlyBeUsedOnce(): void
+    {
+        $this->startAuthorization('read');
+        $code = $this->getQueryParameter($this->submitConsentForm('btn-approve')->getHeaderLine('Location'), 'code');
+
+        $this->exchangeCode($code);
+
+        self::assertSame('invalid_grant', $this->exchangeCode($code)['error'] ?? null);
+    }
+
+    #[Test]
+    public function deniedAuthorizationRedirectsWithError(): void
+    {
+        $this->startAuthorization('read');
+
+        $response = $this->submitConsentForm('btn-deny');
+
+        $location = $response->getHeaderLine('Location');
+        self::assertStringStartsWith('https://localhost/redirect', $location, (string)$response->getBody());
+        self::assertSame('access_denied', $this->getQueryParameter($location, 'error'));
+    }
+
+    #[Test]
+    public function approvalWithoutRequestTokenIsRejected(): void
+    {
+        $this->startAuthorization('read');
+
+        $response = $this->request('https://localhost/oauth2/authorize', []);
+
+        self::assertSame('', $response->getHeaderLine('Location'));
+        self::assertStringContainsString('Invalid request token', (string)$response->getBody());
+    }
+
+    private function startAuthorization(string $scope): void
+    {
+        $response = $this->request('https://localhost/oauth2/authorize?' . http_build_query([
+            'response_type' => 'code',
+            'client_id' => self::CLIENT,
+            'redirect_uri' => 'https://localhost/redirect',
+            'state' => 'bwqjmz2j2gs',
+            'scope' => $scope,
+        ]));
+        self::assertSame('https://localhost/consent', $response->getHeaderLine('Location'), (string)$response->getBody());
+    }
+
+    private function submitConsentForm(string $buttonClass): ResponseInterface
+    {
+        $document = new \DOMDocument();
+        $document->loadHTML((string)$this->request('https://localhost/consent')->getBody(), LIBXML_NOERROR);
+        $xpath = new \DOMXPath($document);
+        $form = '//form[.//button[@class="' . $buttonClass . '"]]';
+        $fields = [];
+        foreach ($xpath->query($form . '//input') ?: [] as $input) {
+            if ($input instanceof \DOMElement) {
+                $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+            }
+        }
+        $action = $xpath->evaluate('string(' . $form . '/@action)');
+        self::assertSame('/oauth2/authorize', $action);
+
+        return $this->request('https://localhost' . $action, $fields);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function exchangeCode(string $code): array
+    {
+        $response = $this->request('https://localhost/oauth2/token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => self::CLIENT,
+            'client_secret' => 'Password1!',
+            'redirect_uri' => 'https://localhost/redirect',
+            'code' => $code,
+        ]);
+        return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param array<string, string>|null $post
+     */
+    private function request(string $uri, ?array $post = null): ResponseInterface
+    {
+        $request = (new InternalRequest($uri))->withCookieParams($this->cookies);
+        if ($post !== null) {
+            $request = $request
+                ->withMethod('POST')
+                ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+                ->withBody((new StreamFactory())->createStream(http_build_query($post)));
+        }
+        $response = $this->executeFrontendSubRequest($request);
+        foreach ($response->getHeader('Set-Cookie') as $cookie) {
+            [$name, $value] = explode('=', explode(';', $cookie)[0], 2);
+            $this->cookies[$name] = urldecode($value);
+        }
+        return $response;
+    }
+
+    private function getQueryParameter(string $uri, string $name): string
+    {
+        parse_str((string)parse_url($uri, PHP_URL_QUERY), $parameters);
+        self::assertIsString($parameters[$name] ?? null, $name . ' is missing in ' . $uri);
+        return $parameters[$name];
+    }
+}
