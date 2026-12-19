@@ -1,0 +1,9 @@
+base: 'https://settings-only.localhost/'
+languages:
+  -
+    title: English
+    enabled: true
+    languageId: 0
+    base: /
+    locale: en_US.UTF-8
+rootPageId: 1

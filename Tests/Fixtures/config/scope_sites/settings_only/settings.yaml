@@ -1,0 +1,4 @@
+oauth2_server:
+  scopes:
+    - settings
+    - { identifier: settings_read, description: 'Read access' }
