@@ -31,7 +31,9 @@ final class AllowedScopesItemsProcFunc
         $siteFinder = GeneralUtility::makeInstance(SiteFinder::class);
         $site = $siteFinder->getSiteByPageId($pid);
 
-        $scopes = $site->getSettings()->get('oauth2_server')['scopes'] ?? [];
+        $scopes = $site->getSettings()->get('oauth2_server')['scopes']
+            ?? $site->getConfiguration()['oauth2']['scopes']
+            ?? [];
         $items = [];
         foreach ($scopes as $scope) {
             $label = $identifier = $scope['identifier'] ?? $scope;

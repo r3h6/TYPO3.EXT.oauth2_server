@@ -1,0 +1,6 @@
+"pages"
+,"uid","pid","is_siteroot","doktype","title","slug"
+,1,0,1,1,"Settings only","/"
+,2,0,1,1,"Config only","/"
+,3,0,1,1,"Both","/"
+,4,0,1,1,"None","/"

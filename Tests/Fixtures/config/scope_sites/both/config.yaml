@@ -1,0 +1,13 @@
+base: 'https://both.localhost/'
+languages:
+  -
+    title: English
+    enabled: true
+    languageId: 0
+    base: /
+    locale: en_US.UTF-8
+rootPageId: 3
+oauth2:
+  scopes:
+    - config
+    - { identifier: config_read, description: 'Read access' }
