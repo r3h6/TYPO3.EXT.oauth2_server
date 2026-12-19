@@ -7,10 +7,8 @@ namespace R3H6\Oauth2Server\Domain\Bridge;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use R3H6\Oauth2Server\Utility\ScopeUtility;
-use TYPO3\CMS\Core\SingletonInterface;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***
@@ -24,11 +22,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  ***/
 
-class AccessTokenRepository implements SingletonInterface, AccessTokenRepositoryInterface, LoggerAwareInterface
+class AccessTokenRepository extends AbstractTokenRepository implements AccessTokenRepositoryInterface
 {
-    use LoggerAwareTrait;
-
-    public function __construct(private \R3H6\Oauth2Server\Domain\Repository\AccessTokenRepository $repository) {}
+    protected const TABLE = 'tx_oauth2server_domain_model_accesstoken';
 
     public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, ?string $userIdentifier = null): AccessTokenEntityInterface
     {
@@ -50,37 +46,44 @@ class AccessTokenRepository implements SingletonInterface, AccessTokenRepository
 
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
-        $newToken = GeneralUtility::makeInstance(\R3H6\Oauth2Server\Domain\Model\AccessToken::class);
-        $newToken->setPid(0);
-        $newToken->setIdentifier($accessTokenEntity->getIdentifier());
-        $newToken->setExpiresAt($accessTokenEntity->getExpiryDateTime());
-        $newToken->setUser((string)$accessTokenEntity->getUserIdentifier());
-        $newToken->setScopes(ScopeUtility::toString(...$accessTokenEntity->getScopes()));
-        $newToken->setClient((string)$accessTokenEntity->getClient()->getIdentifier());
-        $this->repository->add($newToken);
-        $this->repository->persist();
+        $this->insert([
+            'identifier' => $accessTokenEntity->getIdentifier(),
+            'expires_at' => $accessTokenEntity->getExpiryDateTime()->getTimestamp(),
+            'user' => (string)$accessTokenEntity->getUserIdentifier(),
+            'scopes' => ScopeUtility::toString(...$accessTokenEntity->getScopes()),
+            'client' => $accessTokenEntity->getClient()->getIdentifier(),
+        ]);
     }
 
     public function revokeAccessToken(string $tokenId): void
     {
-        $this->logger->debug('Revoke access token', ['identifier' => $tokenId]);
-        $token = $this->repository->findOneBy(['identifier' => $tokenId]);
-        if (!$token) {
-            $this->logger->warning('Access token not found', ['identifier' => $tokenId]);
-            return;
-        }
-        $token->setRevoked(true);
-        $this->repository->update($token);
-        $this->repository->persist();
+        $this->revoke($tokenId);
     }
 
     public function isAccessTokenRevoked(string $tokenId): bool
     {
-        $token = $this->repository->findOneBy(['identifier' => $tokenId]);
-        if ($token) {
-            return $token->getRevoked();
-        }
-        $this->logger->warning('Access token not found', ['identifier' => $tokenId]);
-        return true;
+        return $this->isRevoked($tokenId);
+    }
+
+    /**
+     * @param string[] $scopes
+     */
+    public function hasValidAccessToken(string $userId, string $clientId, array $scopes): bool
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $tokenScopes = $queryBuilder
+            ->select('scopes')
+            ->from(self::TABLE)
+            ->where(
+                $queryBuilder->expr()->eq('user', $queryBuilder->createNamedParameter($userId)),
+                $queryBuilder->expr()->eq('client', $queryBuilder->createNamedParameter($clientId)),
+                $queryBuilder->expr()->eq('revoked', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+            )
+            ->orderBy('expires_at', 'DESC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+
+        return $tokenScopes !== false && array_diff(GeneralUtility::trimExplode(',', (string)$tokenScopes), $scopes) === [];
     }
 }

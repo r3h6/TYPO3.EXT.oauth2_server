@@ -6,11 +6,7 @@ namespace R3H6\Oauth2Server\Domain\Bridge;
 
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
 use R3H6\Oauth2Server\Utility\ScopeUtility;
-use TYPO3\CMS\Core\SingletonInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***
  *
@@ -23,11 +19,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  ***/
 
-class AuthCodeRepository implements SingletonInterface, AuthCodeRepositoryInterface, LoggerAwareInterface
+class AuthCodeRepository extends AbstractTokenRepository implements AuthCodeRepositoryInterface
 {
-    use LoggerAwareTrait;
-
-    public function __construct(private \R3H6\Oauth2Server\Domain\Repository\AuthCodeRepository $repository) {}
+    protected const TABLE = 'tx_oauth2server_domain_model_authcode';
 
     public function getNewAuthCode(): AuthCodeEntityInterface
     {
@@ -38,36 +32,22 @@ class AuthCodeRepository implements SingletonInterface, AuthCodeRepositoryInterf
 
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
-        $newToken = GeneralUtility::makeInstance(\R3H6\Oauth2Server\Domain\Model\AuthCode::class);
-        $newToken->setIdentifier($authCodeEntity->getIdentifier());
-        $newToken->setExpiresAt($authCodeEntity->getExpiryDateTime());
-        $newToken->setUser($authCodeEntity->getUserIdentifier());
-        $newToken->setScopes(ScopeUtility::toString(...$authCodeEntity->getScopes()));
-        $newToken->setClient($authCodeEntity->getClient()->getIdentifier());
-        $this->repository->add($newToken);
-        $this->repository->persist();
+        $this->insert([
+            'identifier' => $authCodeEntity->getIdentifier(),
+            'expires_at' => $authCodeEntity->getExpiryDateTime()->getTimestamp(),
+            'user' => (string)$authCodeEntity->getUserIdentifier(),
+            'scopes' => ScopeUtility::toString(...$authCodeEntity->getScopes()),
+            'client' => $authCodeEntity->getClient()->getIdentifier(),
+        ]);
     }
 
     public function revokeAuthCode(string $codeId): void
     {
-        $this->logger->debug('Revoke auth code', ['identifier' => $codeId]);
-        $token = $this->repository->findOneBy(['identifier' => $codeId]);
-        if (!$token) {
-            $this->logger->warning('Auth code not found', ['identifier' => $codeId]);
-            return;
-        }
-        $token->setRevoked(true);
-        $this->repository->update($token);
-        $this->repository->persist();
+        $this->revoke($codeId);
     }
 
     public function isAuthCodeRevoked(string $codeId): bool
     {
-        $token = $this->repository->findOneBy(['identifier' => $codeId]);
-        if ($token) {
-            return $token->getRevoked();
-        }
-        $this->logger->warning('Auth code not found', ['identifier' => $codeId]);
-        return true;
+        return $this->isRevoked($codeId);
     }
 }

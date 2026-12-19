@@ -19,7 +19,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  ***/
 
-class Client extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity implements ClientEntityInterface
+class Client implements ClientEntityInterface
 {
     use EntityTrait;
 

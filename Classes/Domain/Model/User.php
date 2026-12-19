@@ -17,13 +17,12 @@ use League\OAuth2\Server\Entities\UserEntityInterface;
  *
  ***/
 
-class User extends FrontendUser implements UserEntityInterface
+final class User implements UserEntityInterface
 {
+    public function __construct(private readonly int $uid) {}
+
     public function getIdentifier(): string
     {
-        if ($this->uid === null) {
-            throw new \RuntimeException('User has no uid', 1729194265611);
-        }
         return (string)$this->uid;
     }
 }

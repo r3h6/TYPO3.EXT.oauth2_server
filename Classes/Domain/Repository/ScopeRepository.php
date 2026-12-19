@@ -15,7 +15,6 @@ use R3H6\Oauth2Server\Domain\Model\Client;
 use R3H6\Oauth2Server\Domain\Model\Scope;
 use R3H6\Oauth2Server\Event\FinalizeScopesEvent;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Persistence\Repository;
 
 /***
  *
@@ -28,10 +27,7 @@ use TYPO3\CMS\Extbase\Persistence\Repository;
  *
  ***/
 
-/**
- * @extends Repository<Scope>
- */
-class ScopeRepository extends Repository implements ScopeRepositoryInterface, LoggerAwareInterface
+class ScopeRepository implements ScopeRepositoryInterface, LoggerAwareInterface
 {
     use LoggerAwareTrait;
 

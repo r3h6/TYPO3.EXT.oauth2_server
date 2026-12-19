@@ -6,10 +6,6 @@ namespace R3H6\Oauth2Server\Domain\Bridge;
 
 use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
-use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
-use TYPO3\CMS\Core\SingletonInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***
  *
@@ -22,11 +18,9 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  ***/
 
-class RefreshTokenRepository implements SingletonInterface, RefreshTokenRepositoryInterface, LoggerAwareInterface
+class RefreshTokenRepository extends AbstractTokenRepository implements RefreshTokenRepositoryInterface
 {
-    use LoggerAwareTrait;
-
-    public function __construct(private \R3H6\Oauth2Server\Domain\Repository\RefreshTokenRepository $repository) {}
+    protected const TABLE = 'tx_oauth2server_domain_model_refreshtoken';
 
     public function getNewRefreshToken(): RefreshTokenEntityInterface
     {
@@ -37,34 +31,20 @@ class RefreshTokenRepository implements SingletonInterface, RefreshTokenReposito
 
     public function persistNewRefreshToken(RefreshTokenEntityInterface $refreshTokenEntity): void
     {
-        $newToken = GeneralUtility::makeInstance(\R3H6\Oauth2Server\Domain\Model\RefreshToken::class);
-        $newToken->setIdentifier($refreshTokenEntity->getIdentifier());
-        $newToken->setExpiresAt($refreshTokenEntity->getExpiryDateTime());
-        $newToken->setAccessToken($refreshTokenEntity->getAccessToken()->getIdentifier());
-        $this->repository->add($newToken);
-        $this->repository->persist();
+        $this->insert([
+            'identifier' => $refreshTokenEntity->getIdentifier(),
+            'expires_at' => $refreshTokenEntity->getExpiryDateTime()->getTimestamp(),
+            'access_token' => $refreshTokenEntity->getAccessToken()->getIdentifier(),
+        ]);
     }
 
     public function revokeRefreshToken(string $tokenId): void
     {
-        $this->logger->debug('Revoke refresh token', ['identifier' => $tokenId]);
-        $token = $this->repository->findOneBy(['identifier' => $tokenId]);
-        if (!$token) {
-            $this->logger->warning('Refresh token not found', ['identifier' => $tokenId]);
-            return;
-        }
-        $token->setRevoked(true);
-        $this->repository->update($token);
-        $this->repository->persist();
+        $this->revoke($tokenId);
     }
 
     public function isRefreshTokenRevoked(string $tokenId): bool
     {
-        $token = $this->repository->findOneBy(['identifier' => $tokenId]);
-        if ($token) {
-            return $token->getRevoked();
-        }
-        $this->logger->warning('Refresh token not found', ['identifier' => $tokenId]);
-        return true;
+        return $this->isRevoked($tokenId);
     }
 }

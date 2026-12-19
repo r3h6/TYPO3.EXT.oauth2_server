@@ -18,7 +18,7 @@ use League\OAuth2\Server\Entities\Traits\EntityTrait;
  *
  ***/
 
-class Scope extends \TYPO3\CMS\Extbase\DomainObject\AbstractValueObject implements ScopeEntityInterface
+class Scope implements ScopeEntityInterface
 {
     use EntityTrait;
 

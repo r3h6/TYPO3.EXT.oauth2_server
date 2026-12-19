@@ -11,9 +11,8 @@ use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use R3H6\Oauth2Server\Domain\Model\User;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Persistence\Generic\Typo3QuerySettings;
-use TYPO3\CMS\Extbase\Persistence\Repository;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /***
  *
@@ -26,38 +25,49 @@ use TYPO3\CMS\Extbase\Persistence\Repository;
  *
  ***/
 
-/**
- * @extends Repository<User>
- * @method ?\R3H6\Oauth2Server\Domain\Model\User findOneBy(array $criteria)
- */
-class UserRepository extends Repository implements UserRepositoryInterface, LoggerAwareInterface
+class UserRepository implements UserRepositoryInterface, LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
-    public function initializeObject(): void
+    private const TABLE = 'fe_users';
+
+    public function __construct(
+        private readonly ConnectionPool $connectionPool,
+        private readonly PasswordHashFactory $passwordHashFactory,
+    ) {}
+
+    public function findByUid(int $uid): ?User
     {
-        /** \TYPO3\CMS\Extbase\Persistence\Generic\Typo3QuerySettings $querySettings */
-        $querySettings = GeneralUtility::makeInstance(Typo3QuerySettings::class);
-        $querySettings->setRespectStoragePage(false);
-        $this->setDefaultQuerySettings($querySettings);
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $foundUid = $queryBuilder
+            ->select('uid')
+            ->from(self::TABLE)
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne();
+        return $foundUid === false ? null : new User((int)$foundUid);
     }
 
     public function getUserEntityByUserCredentials(string $username, string $password, string $grantType, ClientEntityInterface $clientEntity): UserEntityInterface
     {
         $this->logger->debug('Get user', ['username' => $username]);
-        $user = $this->findOneBy(['username' => $username]);
-        if ($user === null) {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
+        $row = $queryBuilder
+            ->select('uid', 'password')
+            ->from(self::TABLE)
+            ->where($queryBuilder->expr()->eq('username', $queryBuilder->createNamedParameter($username)))
+            ->executeQuery()
+            ->fetchAssociative();
+        if ($row === false) {
             $this->logger->debug('No user found', ['username' => $username]);
             throw new \RuntimeException('Username or password invalid', 1607636289929);
         }
 
-        $passwordHashFactory = GeneralUtility::makeInstance(PasswordHashFactory::class);
-        $hashInstance = $passwordHashFactory->getDefaultHashInstance('FE');
-        if (!$hashInstance->checkPassword($password, $user->getPassword())) {
+        if (!$this->passwordHashFactory->getDefaultHashInstance('FE')->checkPassword($password, (string)$row['password'])) {
             $this->logger->debug('Password check failed', ['username' => $username]);
             throw new \RuntimeException('Username or password invalid', 1607636289929);
         }
 
-        return $user;
+        return new User((int)$row['uid']);
     }
 }

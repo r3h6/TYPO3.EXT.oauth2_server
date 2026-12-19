@@ -124,7 +124,7 @@ class RevokeController implements LoggerAwareInterface
      */
     private function authenticateClient(string $clientId, string $clientSecret): ?ClientEntityInterface
     {
-        $client = $this->clientRepository->findOneBy(['identifier' => $clientId]);
+        $client = $this->clientRepository->findByIdentifier($clientId);
         if ($client?->isConfidential() && !$this->clientRepository->validateClient($clientId, $clientSecret, null)) {
             return null;
         }
