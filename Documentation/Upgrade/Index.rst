@@ -7,6 +7,97 @@ Upgrade
 =======
 
 
+Upgrade from 2.x to 3.0
+=======================
+
+TYPO3 v14 is now supported, next to v12 and v13.
+Run the upgrade wizards and flush all caches after the update.
+
+
+Breaking changes
+----------------
+
+
+Extbase has been removed
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Clients, users and tokens are now read and stored without Extbase. The database tables are unchanged.
+
+*   The repositories no longer extend the Extbase repository.
+    Methods like :php:`findOneBy()` are not available anymore.
+*   The token repositories in :php:`R3H6\Oauth2Server\Domain\Repository` and the token models in
+    :php:`R3H6\Oauth2Server\Domain\Model` have been removed.
+    Use the classes in :php:`R3H6\Oauth2Server\Domain\Bridge` instead.
+*   The models :php:`FrontendUser` and :php:`FrontendUserGroup` have been removed.
+    The model :php:`User` only provides the identifier of the user.
+*   The models :php:`Client` and :php:`Scope` no longer extend Extbase classes.
+
+
+Consent form
+~~~~~~~~~~~~
+
+The consent form is now rendered by a :typoscript:`FLUIDTEMPLATE` instead of an Extbase plugin.
+Existing content elements keep working. Custom templates must be adapted:
+
+*   Configure the template paths in the content element instead of :typoscript:`plugin.tx_oauth2server.view`:
+
+    ..  code-block:: typoscript
+
+        tt_content.oauth2server_consent.20.10 {
+            templateRootPaths.10 = EXT:my_extension/Resources/Private/Templates/
+            layoutRootPaths.10 = EXT:my_extension/Resources/Private/Layouts/
+            partialRootPaths.10 = EXT:my_extension/Resources/Private/Partials/
+        }
+
+*   Replace :html:`<f:form>` with a plain form, which posts the request token to :html:`{authorizeUri}`:
+
+    ..  code-block:: html
+
+        <form action="{authorizeUri}" method="post">
+            <input type="hidden" name="{requestToken.name}" value="{requestToken.value}">
+            ...
+        </form>
+
+*   Set the argument :html:`extensionName="Oauth2Server"` for :html:`<f:translate>`.
+*   The variable :html:`{configuration}` has been removed.
+
+
+Controllers of resource routes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The middleware no longer adds an empty :php:`frontend.typoscript` attribute to the request
+and no longer sets :php:`$GLOBALS['TYPO3_REQUEST']`.
+Controllers which are configured in a resource route and use Extbase must prepare the request on their own.
+Routes without a controller are not affected.
+
+
+Grant types are enforced
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The grant types of a client are now also checked for public clients and for authorization requests.
+Refresh tokens are only issued to clients with the grant type **Refresh token**.
+
+The upgrade wizard :guilabel:`OAuth2 Server: Allow public clients to refresh their tokens` adds this grant type to
+public clients which use the grant type authorization code or password.
+Check the grant types of all other clients.
+
+
+Route prefix
+~~~~~~~~~~~~
+
+The option :confval:`routePrefix <oauth2-routePrefix>` was ignored by the authorization server,
+which was always available under :txt:`/oauth2`. Check your configuration if you have changed this option.
+
+
+Further changes
+---------------
+
+*   Users must now give their consent if a client requests more scopes than its valid access token covers.
+*   The signature of access tokens is verified before they are revoked.
+*   Passwords and client secrets are checked with the algorithm of their hash, not only with the current default.
+*   An unknown client results in the OAuth error :txt:`invalid_client` instead of an internal server error.
+
+
 Upgrade from 2.1 to 2.2
 =======================
 

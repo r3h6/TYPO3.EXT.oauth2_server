@@ -7,6 +7,7 @@ OAuth2 server for TYPO3 based on [PHP League's OAuth2 Server](https://oauth2.the
 
 | Version | TYPO3 CMS | league/oauth2-server |
 | --- | --- | --- |
+| v3.* | 12.4 – 14.3 | 9.* |
 | v2.* | 12.4 – 13.4 | 9.* |
 | v1.* | 10.4 – 11.5 | 8.* |
 
