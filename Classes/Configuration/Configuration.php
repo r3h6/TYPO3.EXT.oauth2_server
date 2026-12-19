@@ -126,7 +126,9 @@ class Configuration implements \ArrayAccess, SingletonInterface
 
     public function merge(array $overrideConfiguration): void
     {
-        ArrayUtility::mergeRecursiveWithOverrule($this->configuration, $overrideConfiguration, true, true, false);
+        // TYPO3 stores options left empty in the extension configuration as empty strings
+        $configuredValues = array_filter($overrideConfiguration, static fn(mixed $value): bool => $value !== '');
+        ArrayUtility::mergeRecursiveWithOverrule($this->configuration, $configuredValues, true, true, false);
     }
 
     public function toArray(): array
