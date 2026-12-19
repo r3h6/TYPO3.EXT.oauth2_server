@@ -102,20 +102,32 @@ class RevokeController implements LoggerAwareInterface
         foreach ($authorizationHeaders as $authorizationHeader) {
             if (str_starts_with($authorizationHeader, 'Basic ')) {
                 $credentials = base64_decode(substr($authorizationHeader, 6));
-                [$clientId, $clientSecret] = explode(':', $credentials);
-                if ($this->clientRepository->validateClient($clientId, $clientSecret, null)) {
-                    return $this->clientRepository->getClientEntity($clientId);
+                [$clientId, $clientSecret] = explode(':', $credentials) + ['', ''];
+                $client = $this->authenticateClient($clientId, $clientSecret);
+                if ($client !== null) {
+                    return $client;
                 }
             }
         }
 
         $params = (array)$request->getParsedBody();
-        $clientid = $params['client_id'] ?? null;
-        $clientSecret = $params['client_secret'] ?? null;
-        if ($clientid && $clientSecret && $this->clientRepository->validateClient($clientid, $clientSecret, null)) {
-            return $this->clientRepository->getClientEntity($clientid);
+        $client = $this->authenticateClient($params['client_id'] ?? '', $params['client_secret'] ?? '');
+        if ($client !== null) {
+            return $client;
         }
 
         throw OAuthServerException::invalidClient($request);
+    }
+
+    /**
+     * Public clients have no secret and are only identified (RFC 7009, section 2.1).
+     */
+    private function authenticateClient(string $clientId, string $clientSecret): ?ClientEntityInterface
+    {
+        $client = $this->clientRepository->findOneBy(['identifier' => $clientId]);
+        if ($client?->isConfidential() && !$this->clientRepository->validateClient($clientId, $clientSecret, null)) {
+            return null;
+        }
+        return $client;
     }
 }

@@ -7,6 +7,16 @@ Upgrade
 =======
 
 
+Upgrade from 2.1 to 2.2
+=======================
+
+There are no breaking changes, but check the following point:
+
+*   Clients without the option **Confidential** can now revoke their tokens without a client secret.
+    This option is disabled by default, so enable it for all clients that must authenticate with their secret.
+    See section ":ref:`tokenRevocation`".
+
+
 Upgrade from 2.0 to 2.1
 =======================
 
