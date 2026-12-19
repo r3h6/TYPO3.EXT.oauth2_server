@@ -18,8 +18,6 @@ use R3H6\Oauth2Server\RequestAttributes;
 use R3H6\Oauth2Server\Routing\RouterFactory;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Site\Entity\Site;
-use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
-use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***
@@ -80,7 +78,6 @@ class Initializer implements MiddlewareInterface, LoggerAwareInterface
             return $handler->handle($request);
         }
 
-        $request = $this->prepareExtbase($request);
         $request = $request->withAttribute(RequestAttributes::OAUTH2_ROUTE, $route);
 
         $validateAuthenticatedRequest = $route->getOptions()['oauth2_validateAuthenticatedRequest'] ?? true;
@@ -102,15 +99,6 @@ class Initializer implements MiddlewareInterface, LoggerAwareInterface
         }
 
         return $handler->handle($request);
-    }
-
-    private function prepareExtbase(ServerRequestInterface $request): ServerRequestInterface
-    {
-        $typoscript = GeneralUtility::makeInstance(FrontendTypoScript::class, new RootNode(), [], [], []);
-        $typoscript->setSetupArray([]);
-        $request = $request->withAttribute('frontend.typoscript', $typoscript);
-        $GLOBALS['TYPO3_REQUEST'] = $request;
-        return $request;
     }
 
     private function processAuthorizationRequest(ServerRequestInterface $request): ServerRequestInterface
