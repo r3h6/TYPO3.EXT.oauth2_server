@@ -33,6 +33,7 @@ class Configuration implements \ArrayAccess, SingletonInterface
         'requireCodeChallengeForPublicClients' => true,
         'consentPageUid' => null,
         'loginPageUid' => null,
+        'allowAnonymousResourceRequests' => false,
         'scopes' => [],
         'resources' => [],
     ];
@@ -111,6 +112,11 @@ class Configuration implements \ArrayAccess, SingletonInterface
             throw new \RuntimeException('loginPageUid is not configured', 1717097631265);
         }
         return (int)$this->configuration['loginPageUid'];
+    }
+
+    public function isAnonymousResourceRequestAllowed(): bool
+    {
+        return (bool)$this->configuration['allowAnonymousResourceRequests'];
     }
 
     public function getScopes(): array

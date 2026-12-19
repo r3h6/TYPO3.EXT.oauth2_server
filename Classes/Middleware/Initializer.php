@@ -89,6 +89,11 @@ class Initializer implements MiddlewareInterface, LoggerAwareInterface
             return $handler->handle($request);
         }
 
+        if ($this->configuration->isAnonymousResourceRequestAllowed() && !$request->hasHeader('Authorization')) {
+            $this->logger->debug('Continue resource request without authorization, route constraints decide about access');
+            return $handler->handle($request);
+        }
+
         try {
             $request = $this->processResourceRequest($request);
         } catch (\Exception $exception) {

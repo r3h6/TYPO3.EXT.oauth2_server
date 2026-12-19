@@ -88,7 +88,7 @@ class Dispatcher implements MiddlewareInterface, LoggerAwareInterface
         $oauth = new \stdClass();
         $oauth->authorized = $request->getAttribute(RequestAttributes::OAUTH_ACCESS_TOKEN_ID) !== null;
         $oauth->grant = $request->getAttribute(RequestAttributes::OAUTH2_GRANT)?->value;
-        $oauth->scopes = $request->getAttribute(RequestAttributes::OAUTH_SCOPES);
+        $oauth->scopes = $request->getAttribute(RequestAttributes::OAUTH_SCOPES) ?? [];
         $variables['oauth'] = $oauth;
 
         $variables['request'] = $request;

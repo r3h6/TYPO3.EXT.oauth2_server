@@ -34,6 +34,10 @@
 				<source><![CDATA[Login Page: Page UID with frontend login.]]></source>
 				<target><![CDATA[Login Seite: Seiten UID mit Frontend Login.]]></target>
 			</trans-unit>
+			<trans-unit id="ext_conf_template.allowAnonymousResourceRequests" approved="yes">
+				<source><![CDATA[Anonymous resource requests: Let the route constraints decide if a request without authorization header is allowed.]]></source>
+				<target><![CDATA[Anonyme Ressourcen-Anfragen: Die Bedingungen der Route entscheiden, ob eine Anfrage ohne Authorization Header erlaubt ist.]]></target>
+			</trans-unit>
 			<trans-unit id="flash_message.client_secret" approved="yes">
 				<source><![CDATA[Make sure to copy your client secret now. You won’t be able to see it again: %s]]></source>
 				<target><![CDATA[Stellen Sie sicher, dass Sie das "Client Secret" jetzt sichern. Sie werden es nicht mehr sehen können: %s]]></target>

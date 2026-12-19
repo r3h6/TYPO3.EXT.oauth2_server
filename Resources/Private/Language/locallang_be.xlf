@@ -27,6 +27,9 @@
 			<trans-unit id="ext_conf_template.server.loginPageUid">
 				<source><![CDATA[Login Page: Page UID with frontend login.]]></source>
 			</trans-unit>
+			<trans-unit id="ext_conf_template.allowAnonymousResourceRequests">
+				<source><![CDATA[Anonymous resource requests: Let the route constraints decide if a request without authorization header is allowed.]]></source>
+			</trans-unit>
 			<trans-unit id="flash_message.client_secret">
 				<source><![CDATA[Make sure to copy your client secret now. You won’t be able to see it again: %s]]></source>
 			</trans-unit>

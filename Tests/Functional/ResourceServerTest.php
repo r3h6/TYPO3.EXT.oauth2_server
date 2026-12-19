@@ -34,6 +34,18 @@ final class ResourceServerTest extends ApplicationTestCase
     }
 
     #[Test]
+    public function returnErrorResponseForNonAuthorizedRequestToPublicRouteByDefault(): void
+    {
+        $request = (new InternalRequest('https://localhost/test/public'))
+            ->withMethod('POST')
+            ->withQueryParams(['type' => 1719943655786]);
+
+        $response = $this->executeFrontendSubRequest($request, new InternalRequestContext());
+        self::assertSame(401, $response->getStatusCode());
+        self::assertStringContainsString('access_denied', (string)$response->getBody());
+    }
+
+    #[Test]
     public function returnSuccessResponseForAuthorizedRequest(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
