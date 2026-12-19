@@ -126,6 +126,22 @@ final class RevokeTokenTest extends ApplicationTestCase
         $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/refreshToken.csv');
     }
 
+    #[Test]
+    public function accessTokenWithForgedSignatureIsNotRevoked(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+        $this->makeClientPublic(self::ACCESS_TOKEN_CLIENT);
+        [$header, $claims] = explode('.', self::ACCESS_TOKEN);
+
+        $response = $this->requestRevocation([
+            'token' => $header . '.' . $claims . '.' . rtrim(strtr(base64_encode('forged'), '+/', '-_'), '='),
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+        ]);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+    }
+
     /**
      * @return array<string, array{array<string, string>}>
      */
