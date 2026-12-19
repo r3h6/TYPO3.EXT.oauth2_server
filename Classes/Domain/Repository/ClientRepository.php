@@ -9,9 +9,9 @@ use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use R3H6\Oauth2Server\Domain\Model\Client;
+use TYPO3\CMS\Core\Crypto\PasswordHashing\InvalidPasswordHashException;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***
  *
@@ -63,14 +63,10 @@ class ClientRepository implements ClientRepositoryInterface, LoggerAwareInterfac
         return $client;
     }
 
-    public function getClientEntity(string $clientIdentifier): ClientEntityInterface
+    public function getClientEntity(string $clientIdentifier): ?ClientEntityInterface
     {
         $this->logger->debug('Get client', ['identifier' => $clientIdentifier]);
-        $client = $this->findByIdentifier($clientIdentifier);
-        if ($client === null) {
-            throw new \RuntimeException('Client not found', 1729193167384);
-        }
-        return $client;
+        return $this->findByIdentifier($clientIdentifier);
     }
 
     public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
@@ -82,13 +78,17 @@ class ClientRepository implements ClientRepositoryInterface, LoggerAwareInterfac
             $this->logger->debug('No client found', ['identifier' => $clientIdentifier]);
             return false;
         }
-        if ($grantType !== null && GeneralUtility::inList((string)$client->getGrantType(), (string)$grantType) === false) {
+        if ($grantType !== null && !$client->supportsGrantType($grantType)) {
             $this->logger->debug('Grant type not allowed by client', ['identifier' => $clientIdentifier, 'grantType' => $grantType]);
             return false;
         }
 
-        $hashInstance = $this->passwordHashFactory->getDefaultHashInstance('FE');
-        $isValid = $hashInstance->checkPassword((string)$clientSecret, (string)$client->getSecret());
+        $hash = (string)$client->getSecret();
+        try {
+            $isValid = $this->passwordHashFactory->get($hash, 'FE')->checkPassword((string)$clientSecret, $hash);
+        } catch (InvalidPasswordHashException) {
+            $isValid = false;
+        }
         $this->logger->debug('Client validation', ['identifier' => $clientIdentifier, 'isValid' => $isValid]);
         return $isValid;
     }

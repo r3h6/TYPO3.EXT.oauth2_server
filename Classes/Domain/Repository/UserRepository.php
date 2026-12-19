@@ -10,6 +10,7 @@ use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use R3H6\Oauth2Server\Domain\Model\User;
+use TYPO3\CMS\Core\Crypto\PasswordHashing\InvalidPasswordHashException;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -48,7 +49,7 @@ class UserRepository implements UserRepositoryInterface, LoggerAwareInterface
         return $foundUid === false ? null : new User((int)$foundUid);
     }
 
-    public function getUserEntityByUserCredentials(string $username, string $password, string $grantType, ClientEntityInterface $clientEntity): UserEntityInterface
+    public function getUserEntityByUserCredentials(string $username, string $password, string $grantType, ClientEntityInterface $clientEntity): ?UserEntityInterface
     {
         $this->logger->debug('Get user', ['username' => $username]);
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
@@ -60,12 +61,18 @@ class UserRepository implements UserRepositoryInterface, LoggerAwareInterface
             ->fetchAssociative();
         if ($row === false) {
             $this->logger->debug('No user found', ['username' => $username]);
-            throw new \RuntimeException('Username or password invalid', 1607636289929);
+            return null;
         }
 
-        if (!$this->passwordHashFactory->getDefaultHashInstance('FE')->checkPassword($password, (string)$row['password'])) {
+        $hash = (string)$row['password'];
+        try {
+            $isValid = $this->passwordHashFactory->get($hash, 'FE')->checkPassword($password, $hash);
+        } catch (InvalidPasswordHashException) {
+            $isValid = false;
+        }
+        if (!$isValid) {
             $this->logger->debug('Password check failed', ['username' => $username]);
-            throw new \RuntimeException('Username or password invalid', 1607636289929);
+            return null;
         }
 
         return new User((int)$row['uid']);

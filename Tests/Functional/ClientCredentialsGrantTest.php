@@ -23,6 +23,24 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 final class ClientCredentialsGrantTest extends ApplicationTestCase
 {
     #[Test]
+    public function unknownClientIsRejected(): void
+    {
+        $request = (new InternalRequest('https://localhost/oauth2/token'))
+            ->withMethod('POST')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withBody((new StreamFactory())->createStream(http_build_query([
+                'grant_type' => 'client_credentials',
+                'client_id' => 'unknown',
+                'client_secret' => 'Password1!',
+            ])));
+
+        $response = $this->executeFrontendSubRequest($request);
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertStringContainsString('invalid_client', (string)$response->getBody());
+    }
+
+    #[Test]
     public function clientCredentialsGrant(): void
     {
         $request = (new InternalRequest('https://localhost/oauth2/token'))
