@@ -40,7 +40,7 @@ class AuthorizationRouter extends AbstractRouter
         $event = new ModifyAuthorizationServerRoutesEvent($this->configuration, $routes);
         $this->eventDispatcher->dispatch($event);
 
-        $routes->addPrefix('oauth2');
+        $routes->addPrefix($this->configuration->getRoutePrefix());
 
         return $routes;
     }

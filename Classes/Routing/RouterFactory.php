@@ -29,8 +29,8 @@ class RouterFactory
 
     public function fromRequest(ServerRequestInterface $request): RouterInterface
     {
-        $path = trim($request->getUri()->getPath(), '/');
-        $prefix = trim($this->configuration->getRoutePrefix(), '/');
+        $path = trim($request->getUri()->getPath(), '/') . '/';
+        $prefix = trim($this->configuration->getRoutePrefix(), '/') . '/';
         $class = str_starts_with($path, $prefix) ? AuthorizationRouter::class : ResourceRouter::class;
         return GeneralUtility::makeInstance($class, $this->eventDispatcher, $this->configuration);
     }
