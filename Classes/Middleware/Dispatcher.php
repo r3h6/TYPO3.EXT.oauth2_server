@@ -13,7 +13,6 @@ use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use R3H6\Oauth2Server\ExceptionHandlingTrait;
 use R3H6\Oauth2Server\RequestAttributes;
-use Symfony\Component\ExpressionLanguage\ExpressionFunctionProviderInterface;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Http\DispatcherInterface;
@@ -95,9 +94,7 @@ class Dispatcher implements MiddlewareInterface, LoggerAwareInterface
 
         $language = new ExpressionLanguage();
         foreach ($defaultProvider->getExpressionLanguageProviders() as $providerClass) {
-            $provider = GeneralUtility::makeInstance($providerClass);
-            assert($provider instanceof ExpressionFunctionProviderInterface);
-            $language->registerProvider($provider);
+            $language->registerProvider(GeneralUtility::makeInstance($providerClass));
         }
 
         foreach ($expressions as $expression) {

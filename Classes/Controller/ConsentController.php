@@ -59,7 +59,6 @@ class ConsentController extends ActionController
             throw new ForbiddenException('User is not logged in');
         }
 
-        /** @var \League\OAuth2\Server\RequestTypes\AuthorizationRequest|false|null $authRequest */
         $authRequest = Session::fromRequest($this->request)->get();
 
         if (!$authRequest instanceof AuthorizationRequest) {
