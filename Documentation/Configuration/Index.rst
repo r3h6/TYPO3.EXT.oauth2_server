@@ -91,6 +91,24 @@ Configuration
 
     Page UID of the login page.
 
+..  confval:: allowAnonymousResourceRequests
+    :name: oauth2-allowAnonymousResourceRequests
+    :type: bool
+    :required: false
+    :default: false
+    :Path: Extension configuration :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['oauth2_server']['allowAnonymousResourceRequests']`
+
+    By default, every request to a :ref:`resource route <resourceRoutes>` without a valid access token is denied.
+
+    If enabled, requests without an :code:`Authorization` header are passed on and
+    the :confval:`oauth2_constraints <route-oauth2_constraints>` of the route decide about access.
+    Requests with an invalid, expired or revoked token are still denied.
+
+    ..  warning::
+        Review the constraints of all your resource routes before enabling this option.
+        Routes whose constraints do not check :code:`oauth.*` become accessible without a token.
+        A constraint on :code:`frontend.user` is then also fulfilled by a regular frontend session (cookie).
+
 ..  confval:: scopes
     :name: oauth2-scopes
     :type: array

@@ -77,3 +77,14 @@ Protect everything below a certain path and check if scope "read" is present:
                 - 'oauth.authorized'
                 - '"read" in oauth.scopes'
 
+Make an endpoint public, but still authenticate the user if a token is sent
+(requires :confval:`allowAnonymousResourceRequests <oauth2-allowAnonymousResourceRequests>`):
+
+..  code-block:: yaml
+
+    # EXT:my_extension/Configuration/Yaml/Routes.yaml
+    my-public-endpoint:
+        path: /api/v1/public
+        controller: 'Namespace\\MyExtension\\Controller\\ExampleController::handleRequest'
+        options:
+            oauth2_constraints: 'true'
