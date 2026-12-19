@@ -1,0 +1,23 @@
+{
+	"name": "r3h6/example-resources",
+	"description": "Example resources for testing purposes",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"typo3/cms-core": "*"
+	},
+	"autoload": {
+		"psr-4": {
+			"R3H6\\ExampleResources\\": "Classes/"
+		}
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "example_resources",
+			"version": "1.0.0"
+		}
+	}
+}

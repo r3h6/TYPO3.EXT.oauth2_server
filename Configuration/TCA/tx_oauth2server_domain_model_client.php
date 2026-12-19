@@ -1,8 +1,9 @@
 <?php
 
 use R3H6\Oauth2Server\Domain\Oauth\GrantTypes;
+use TYPO3\CMS\Core\Information\Typo3Version;
 
-return [
+$tca = [
     'ctrl' => [
         'title' => 'LLL:EXT:oauth2_server/Resources/Private/Language/locallang_db.xlf:tx_oauth2server_domain_model_client',
         'label' => 'name',
@@ -18,7 +19,6 @@ return [
             'starttime' => 'starttime',
             'endtime' => 'endtime',
         ],
-        'searchFields' => 'identifier,name',
         'iconfile' => 'EXT:oauth2_server/Resources/Public/Icons/tx_oauth2server_domain_model_client.gif',
     ],
     'types' => [
@@ -200,3 +200,10 @@ return [
 
     ],
 ];
+
+// TYPO3 v14 detects searchable fields by their type
+if ((new Typo3Version())->getMajorVersion() < 14) {
+    $tca['ctrl']['searchFields'] = 'identifier,name';
+}
+
+return $tca;

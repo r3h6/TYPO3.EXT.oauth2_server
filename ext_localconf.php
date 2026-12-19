@@ -3,7 +3,10 @@
 defined('TYPO3') || die('Access denied.');
 
 (static function () {
-    if (\TYPO3\CMS\Core\Utility\ExtensionManagementUtility::isLoaded('scheduler')) {
+    // TYPO3 v14 reads the tables from TCA, see Configuration/TCA/Overrides/tx_scheduler_task.php
+    if ((new \TYPO3\CMS\Core\Information\Typo3Version())->getMajorVersion() < 14
+        && \TYPO3\CMS\Core\Utility\ExtensionManagementUtility::isLoaded('scheduler')
+    ) {
         \TYPO3\CMS\Core\Utility\ArrayUtility::mergeRecursiveWithOverrule(
             $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['scheduler']['tasks'][\TYPO3\CMS\Scheduler\Task\TableGarbageCollectionTask::class]['options']['tables'],
             [

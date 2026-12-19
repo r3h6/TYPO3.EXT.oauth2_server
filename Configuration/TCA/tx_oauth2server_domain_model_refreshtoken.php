@@ -11,7 +11,6 @@ return [
         ],
         'rootLevel' => 1,
         'hideTable' => true,
-        'searchFields' => 'identifier',
         'iconfile' => 'EXT:oauth2_server/Resources/Public/Icons/tx_oauth2server_domain_model_refreshtoken.gif',
     ],
     'types' => [

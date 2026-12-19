@@ -19,6 +19,10 @@ jobs:
           - { PHP: '8.3', TYPO3_VERSION: ^13.4 }
           - { PHP: '8.4', TYPO3_VERSION: ^13.4 }
           - { PHP: '8.5', TYPO3_VERSION: ^13.4 }
+          - { PHP: '8.2', TYPO3_VERSION: ^14.3 }
+          - { PHP: '8.3', TYPO3_VERSION: ^14.3 }
+          - { PHP: '8.4', TYPO3_VERSION: ^14.3 }
+          - { PHP: '8.5', TYPO3_VERSION: ^14.3 }
 
     env: ${{ matrix.env }}
 
