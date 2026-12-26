@@ -29,6 +29,7 @@ Token revocation
 Clients revoke their access and refresh tokens with a POST request to :txt:`/oauth2/revoke`,
 see `RFC 7009 <https://datatracker.ietf.org/doc/html/rfc7009>`__.
 A client can only revoke tokens that were issued to it.
+Invalid tokens, for example malformed ones, are also answered with the HTTP status 200.
 
 *   **Confidential clients** authenticate with their client ID and secret,
     either with HTTP Basic authentication or with the parameters :txt:`client_id` and :txt:`client_secret`.

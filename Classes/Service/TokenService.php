@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace R3H6\Oauth2Server\Service;
 
 use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\Exception as JwtException;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Parser;
@@ -51,7 +52,11 @@ class TokenService
         if (empty($token)) {
             return null;
         }
-        $jwt = (new Parser(new JoseEncoder()))->parse($token);
+        try {
+            $jwt = (new Parser(new JoseEncoder()))->parse($token);
+        } catch (JwtException) {
+            return null;
+        }
         if (!$jwt instanceof UnencryptedToken || !$this->isSignatureValid($jwt)) {
             return null;
         }
@@ -71,12 +76,12 @@ class TokenService
 
     public function decodeRefreshToken(string $token): ?\stdClass
     {
-        $decryptedToken = $this->decrypt($token);
         try {
-            $decodedToken = json_decode($decryptedToken, false, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
+            $decodedToken = json_decode($this->decrypt($token), false, 512, JSON_THROW_ON_ERROR);
+        } catch (\InvalidArgumentException|\JsonException) {
             return null;
         }
-        return $decodedToken;
+        // Authorization codes are encrypted with the same key.
+        return $decodedToken instanceof \stdClass && isset($decodedToken->refresh_token_id) ? $decodedToken : null;
     }
 }

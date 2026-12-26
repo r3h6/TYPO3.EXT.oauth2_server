@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace R3H6\Oauth2Server\Tests\Functional;
 
+use Defuse\Crypto\Crypto;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
@@ -138,7 +139,7 @@ final class RevokeTokenTest extends ApplicationTestCase
             'client_id' => self::ACCESS_TOKEN_CLIENT,
         ]);
 
-        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
         $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
     }
 
@@ -172,6 +173,76 @@ final class RevokeTokenTest extends ApplicationTestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
         $this->assertCSVDataSet(__DIR__ . '/Assertions/revokedRefreshToken.csv');
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidTokens(): array
+    {
+        return [
+            'random string' => ['invalid'],
+            'modified refresh token' => [substr(self::REFRESH_TOKEN, 0, -4) . '0000'],
+            'JWT without signature' => [substr(self::ACCESS_TOKEN, 0, (int)strrpos(self::ACCESS_TOKEN, '.'))],
+            'undecodable JWT' => ['a.b.c'],
+        ];
+    }
+
+    /**
+     * RFC 7009, section 2.2
+     */
+    #[Test]
+    #[DataProvider('invalidTokens')]
+    public function revocationOfInvalidTokenSucceeds(string $token): void
+    {
+        $response = $this->requestRevocation([
+            'token' => $token,
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+            'client_secret' => 'Password1!',
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
+    }
+
+    #[Test]
+    public function revocationOfAuthorizationCodeSucceeds(): void
+    {
+        $payload = json_encode(['client_id' => self::ACCESS_TOKEN_CLIENT, 'auth_code_id' => 'code'], JSON_THROW_ON_ERROR);
+
+        $response = $this->requestRevocation([
+            'token' => Crypto::encryptWithPassword($payload, $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey']),
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+            'client_secret' => 'Password1!',
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
+    }
+
+    /**
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function missingTokens(): array
+    {
+        return [
+            'no token' => [[]],
+            'empty token' => [['token' => '']],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    #[Test]
+    #[DataProvider('missingTokens')]
+    public function revocationWithoutTokenIsRejected(array $parameters): void
+    {
+        $response = $this->requestRevocation($parameters + [
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+            'client_secret' => 'Password1!',
+        ]);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertStringContainsString('invalid_request', (string)$response->getBody());
     }
 
     /**
