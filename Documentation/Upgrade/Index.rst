@@ -37,6 +37,13 @@ Clients, users and tokens are now read and stored without Extbase. The database 
 *   The models :php:`Client` and :php:`Scope` no longer extend Extbase classes.
 
 
+Listener for League events
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The class :php:`R3H6\Oauth2Server\Domain\Bridge\RequestEvent`, which forwards the events of the League library
+to TYPO3, is now :php:`R3H6\Oauth2Server\EventListener\ForwardLeagueEvents`. The forwarded events are unchanged.
+
+
 Consent form
 ~~~~~~~~~~~~
 

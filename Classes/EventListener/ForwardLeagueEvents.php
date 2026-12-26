@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace R3H6\Oauth2Server\Domain\Bridge;
+namespace R3H6\Oauth2Server\EventListener;
 
-use League\OAuth2\Server\RequestEvent as OAuth2RequestEvent;
+use League\OAuth2\Server\RequestEvent;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
@@ -23,13 +23,13 @@ use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 /**
  * Forwards events from PHP League's OAuth2 Server to TYPO3.
  */
-final class RequestEvent implements LoggerAwareInterface
+final class ForwardLeagueEvents implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
     public function __construct(private EventDispatcher $eventDispatcher) {}
 
-    public function __invoke(OAuth2RequestEvent $event): void
+    public function __invoke(RequestEvent $event): void
     {
         $this->logger->debug('Forward event', ['eventName' => $event->getName(), 'eventClass' => get_class($event)]);
         $this->eventDispatcher->dispatch($event);
