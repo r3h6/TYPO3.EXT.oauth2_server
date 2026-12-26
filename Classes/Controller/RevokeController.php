@@ -49,7 +49,7 @@ class RevokeController implements LoggerAwareInterface
             throw OAuthServerException::invalidRequest('Required "token" parameter is missing');
         }
 
-        $tokenType = TokenTypes::tryFrom($params['token_type_hint'] ?? '') ?? $this->tokenService->getTokenType($params['token']);
+        $tokenType = $this->tokenService->getTokenType($params['token']);
         $client = $this->getClient($request);
         if ($client === null) {
             throw OAuthServerException::invalidClient($request);

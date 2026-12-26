@@ -142,6 +142,38 @@ final class RevokeTokenTest extends ApplicationTestCase
         $this->assertCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
     }
 
+    #[Test]
+    public function accessTokenIsRevokedDespiteWrongTokenTypeHint(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/accessToken.csv');
+
+        $response = $this->requestRevocation([
+            'token' => self::ACCESS_TOKEN,
+            'token_type_hint' => 'refresh_token',
+            'client_id' => self::ACCESS_TOKEN_CLIENT,
+            'client_secret' => 'Password1!',
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/Assertions/revokedAccessToken.csv');
+    }
+
+    #[Test]
+    public function refreshTokenIsRevokedDespiteWrongTokenTypeHint(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Database/refreshToken.csv');
+
+        $response = $this->requestRevocation([
+            'token' => self::REFRESH_TOKEN,
+            'token_type_hint' => 'access_token',
+            'client_id' => self::REFRESH_TOKEN_CLIENT,
+            'client_secret' => 'Password1!',
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), 'Response: ' . $response->getBody());
+        $this->assertCSVDataSet(__DIR__ . '/Assertions/revokedRefreshToken.csv');
+    }
+
     /**
      * @return array<string, array{array<string, string>}>
      */
