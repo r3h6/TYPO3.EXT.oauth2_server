@@ -68,20 +68,8 @@ class AuthorizationServerFactory
             $event->getResponseType()
         );
 
-        if ($event->getClientCredentialsGrant() !== null) {
-            $server->enableGrantType($event->getClientCredentialsGrant(), $accessTokenTTL);
-        }
-        if ($event->getPasswordGrant() !== null) {
-            $server->enableGrantType($event->getPasswordGrant(), $accessTokenTTL);
-        }
-        if ($event->getAuthCodeGrant() !== null) {
-            $server->enableGrantType($event->getAuthCodeGrant(), $accessTokenTTL);
-        }
-        if ($event->getRefreshTokenGrant() !== null) {
-            $server->enableGrantType($event->getRefreshTokenGrant(), $accessTokenTTL);
-        }
-        if ($event->getImplicitGrant() !== null) {
-            $server->enableGrantType($event->getImplicitGrant(), $accessTokenTTL);
+        foreach ($event->getEnabledGrants() as $grant) {
+            $server->enableGrantType($grant, $accessTokenTTL);
         }
 
         $listener = GeneralUtility::makeInstance(ForwardLeagueEvents::class);
