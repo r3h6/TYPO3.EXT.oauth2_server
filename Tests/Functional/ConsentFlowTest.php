@@ -6,6 +6,7 @@ namespace R3H6\Oauth2Server\Tests\Functional;
 
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -14,12 +15,17 @@ use R3H6\Oauth2Server\Configuration\Configuration;
 use R3H6\Oauth2Server\Controller\AuthorizationController;
 use R3H6\Oauth2Server\Domain\Repository\AccessTokenRepository;
 use R3H6\Oauth2Server\Domain\Repository\UserRepository;
+use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ResponseFactory;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\CMS\Core\Session\UserSessionManager;
+use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 
 /***
@@ -87,6 +93,36 @@ final class ConsentFlowTest extends ApplicationTestCase
         $this->insertAccessToken('read, write');
 
         $response = $this->authorize('read');
+
+        self::assertStringStartsWith('https://localhost/redirect?code=', $response->getHeaderLine('Location'), (string)$response->getBody());
+    }
+
+    #[Test]
+    public function consentCheckUsesReplacedAccessTokenRepository(): void
+    {
+        $accessTokenRepository = self::createStub(AccessTokenRepository::class);
+        $accessTokenRepository->method('hasValidAccessToken')->willReturn(true);
+        $container = $this->getContainer();
+        self::assertInstanceOf(Container::class, $container);
+        $container->set(AccessTokenRepositoryInterface::class, $accessTokenRepository);
+        $this->get(Configuration::class)->merge(['loginPageUid' => 1, 'consentPageUid' => 2]);
+        $request = (new ServerRequest('https://localhost/oauth2/authorize'))
+            ->withCookieParams($this->cookies)
+            ->withQueryParams([
+                'response_type' => 'code',
+                'client_id' => self::CLIENT,
+                'redirect_uri' => 'https://localhost/redirect',
+                'scope' => 'read',
+            ]);
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $frontendUser = GeneralUtility::makeInstance(FrontendUserAuthentication::class);
+        $frontendUser->start($request);
+
+        $response = $this->get(AuthorizationController::class)->startAuthorization(
+            $request
+                ->withAttribute('frontend.user', $frontendUser)
+                ->withAttribute('site', $this->get(SiteFinder::class)->getSiteByPageId(1))
+        );
 
         self::assertStringStartsWith('https://localhost/redirect?code=', $response->getHeaderLine('Location'), (string)$response->getBody());
     }

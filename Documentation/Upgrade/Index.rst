@@ -104,6 +104,8 @@ Further changes
 ---------------
 
 *   Users must now give their consent if a client requests more scopes than its valid access token covers.
+*   The consent check uses the service :php:`AccessTokenRepositoryInterface`. If you have replaced it with a class
+    which does not extend :php:`AccessTokenRepository`, existing access tokens no longer skip the consent.
 *   The signature of access tokens is verified before they are revoked.
 *   The parameter :txt:`token_type_hint` of revocation requests is ignored, because the type of the token is detected.
 *   The revocation of an invalid token is answered with the HTTP status 200 instead of an error.
