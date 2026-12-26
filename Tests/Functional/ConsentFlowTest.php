@@ -197,14 +197,29 @@ final class ConsentFlowTest extends ApplicationTestCase
     #[Test]
     public function implicitAuthorizationIdentifiesIssuerInFragment(): void
     {
-        $this->getConnectionPool()->getConnectionForTable('tx_oauth2server_domain_model_client')
-            ->update('tx_oauth2server_domain_model_client', ['grant_type' => 'implicit', 'skip_consent' => 1], ['identifier' => self::CLIENT]);
+        $this->updateClient(['grant_type' => 'implicit', 'skip_consent' => 1]);
 
         $location = $this->authorize('read', responseType: 'token')->getHeaderLine('Location');
 
         self::assertNull(parse_url($location, PHP_URL_QUERY));
         parse_str((string)parse_url($location, PHP_URL_FRAGMENT), $parameters);
         self::assertArrayHasKey('access_token', $parameters);
+        self::assertSame('https://localhost', $parameters['iss'] ?? null);
+    }
+
+    #[Test]
+    public function deniedImplicitAuthorizationSendsErrorInFragment(): void
+    {
+        $this->updateClient(['grant_type' => 'implicit']);
+        $response = $this->authorize('read', responseType: 'token');
+        self::assertSame('https://localhost/consent', $response->getHeaderLine('Location'), (string)$response->getBody());
+
+        $location = $this->submitConsentForm('btn-deny')->getHeaderLine('Location');
+
+        self::assertNull(parse_url($location, PHP_URL_QUERY));
+        parse_str((string)parse_url($location, PHP_URL_FRAGMENT), $parameters);
+        self::assertSame('bwqjmz2j2gs', $parameters['state'] ?? null);
+        self::assertSame('access_denied', $parameters['error'] ?? null);
         self::assertSame('https://localhost', $parameters['iss'] ?? null);
     }
 
@@ -217,6 +232,15 @@ final class ConsentFlowTest extends ApplicationTestCase
         $location = $this->submitConsentForm('btn-approve')->getHeaderLine('Location');
 
         self::assertSame('https://localhost:8443', $this->getQueryParameter($location, 'iss'));
+    }
+
+    /**
+     * @param array<string, string|int> $values
+     */
+    private function updateClient(array $values): void
+    {
+        $table = 'tx_oauth2server_domain_model_client';
+        $this->getConnectionPool()->getConnectionForTable($table)->update($table, $values, ['identifier' => self::CLIENT]);
     }
 
     private function insertAccessToken(string $scopes): void
