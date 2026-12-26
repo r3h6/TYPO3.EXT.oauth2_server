@@ -25,7 +25,9 @@ trait ExceptionHandlingTrait
     {
         // @codeCoverageIgnoreStart
         if ($exception instanceof OAuthServerException) {
-            return $exception->generateHttpResponse(new Response());
+            // Only the implicit grant returns its parameters in the fragment, other redirect URIs never have one.
+            $useFragment = str_contains((string)$exception->getRedirectUri(), '#');
+            return $exception->generateHttpResponse(new Response(), $useFragment);
         }
         return (new OAuthServerException($exception->getMessage(), $exception->getCode(), 'unknown_error', 500))->generateHttpResponse(new Response());
         // @codeCoverageIgnoreEnd
