@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace R3H6\Oauth2Server\Domain\Bridge;
+namespace R3H6\Oauth2Server\Domain\Model;
 
 use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;

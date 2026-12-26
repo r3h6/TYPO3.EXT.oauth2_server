@@ -26,15 +26,15 @@ services:
     public: true
 
   League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface:
-    class: R3H6\Oauth2Server\Domain\Bridge\AccessTokenRepository
+    class: R3H6\Oauth2Server\Domain\Repository\AccessTokenRepository
     public: true
 
   League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface:
-    class: R3H6\Oauth2Server\Domain\Bridge\RefreshTokenRepository
+    class: R3H6\Oauth2Server\Domain\Repository\RefreshTokenRepository
     public: true
 
   League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface:
-    class: R3H6\Oauth2Server\Domain\Bridge\AuthCodeRepository
+    class: R3H6\Oauth2Server\Domain\Repository\AuthCodeRepository
     public: true
 
   League\OAuth2\Server\Repositories\UserRepositoryInterface:
