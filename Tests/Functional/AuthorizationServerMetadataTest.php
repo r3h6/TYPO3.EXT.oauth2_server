@@ -46,6 +46,7 @@ final class AuthorizationServerMetadataTest extends ApplicationTestCase
             'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post', 'none'],
             'revocation_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post', 'none'],
             'code_challenge_methods_supported' => ['S256'],
+            'authorization_response_iss_parameter_supported' => true,
         ], $this->decode($response));
     }
 
@@ -81,6 +82,7 @@ final class AuthorizationServerMetadataTest extends ApplicationTestCase
         self::assertArrayNotHasKey('response_types_supported', $metadata);
         self::assertArrayNotHasKey('authorization_endpoint', $metadata);
         self::assertArrayNotHasKey('code_challenge_methods_supported', $metadata);
+        self::assertArrayNotHasKey('authorization_response_iss_parameter_supported', $metadata);
     }
 
     #[Test]

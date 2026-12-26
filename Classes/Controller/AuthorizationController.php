@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace R3H6\Oauth2Server\Controller;
 
 use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -19,6 +20,7 @@ use R3H6\Oauth2Server\Event\ModifyAuthenticationRedirectEvent;
 use R3H6\Oauth2Server\Event\ModifyConsentRedirectEvent;
 use R3H6\Oauth2Server\Mvc\Controller\AuthorizationContext;
 use R3H6\Oauth2Server\Session\Session;
+use R3H6\Oauth2Server\Utility\IssuerUtility;
 use R3H6\Oauth2Server\Utility\ScopeUtility;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\SecurityAspect;
@@ -53,14 +55,21 @@ class AuthorizationController
     public function startAuthorization(ServerRequestInterface $request): ResponseInterface
     {
         $this->logger->debug('Start authorization');
-        $authRequest = $this->server->validateAuthorizationRequest($request);
+        $issuer = IssuerUtility::fromRequest($request);
+        try {
+            $authRequest = $this->server->validateAuthorizationRequest($request);
+        } catch (OAuthServerException $exception) {
+            throw $this->addIssuerToErrorResponse($exception, $issuer);
+        }
         $context = new AuthorizationContext($request, $authRequest, $this->configuration);
 
         if ($context->isAuthenticated()) {
             $this->setUserToAuthorizationRequest($context);
         }
 
-        Session::fromRequest($request)->set($authRequest);
+        $session = Session::fromRequest($request);
+        $session->set($authRequest);
+        $session->setIssuer($issuer);
 
         $modifyAuthenticationRedirectEvent = new ModifyAuthenticationRedirectEvent(
             $this->configuration,
@@ -90,25 +99,27 @@ class AuthorizationController
             return $modifyConsentRedirectEvent->getResponse();
         }
 
-        return $this->finishAuthorization($context, true);
+        return $this->finishAuthorization($context, true, $issuer);
     }
 
     public function approveAuthorization(ServerRequestInterface $request): ResponseInterface
     {
         $this->validateRequestToken();
+        $issuer = $this->getIssuerFromSession($request);
         $authRequest = $this->getAuthRequestFromSession($request);
         $context = new AuthorizationContext($request, $authRequest, $this->configuration);
         $this->logger->debug('Approve authorization');
-        return $this->finishAuthorization($context, true);
+        return $this->finishAuthorization($context, true, $issuer);
     }
 
     public function denyAuthorization(ServerRequestInterface $request): ResponseInterface
     {
         $this->validateRequestToken();
+        $issuer = $this->getIssuerFromSession($request);
         $authRequest = $this->getAuthRequestFromSession($request);
         $context = new AuthorizationContext($request, $authRequest, $this->configuration);
         $this->logger->debug('Deny authorization');
-        return $this->finishAuthorization($context, false);
+        return $this->finishAuthorization($context, false, $issuer);
     }
 
     protected function validateRequestToken(): void
@@ -130,7 +141,16 @@ class AuthorizationController
         return $authRequest;
     }
 
-    protected function finishAuthorization(AuthorizationContext $context, bool $approved): ResponseInterface
+    /**
+     * The consent form can be submitted on another host than the one where the client started the authorization.
+     */
+    private function getIssuerFromSession(ServerRequestInterface $request): string
+    {
+        return Session::fromRequest($request)->getIssuer()
+            ?? throw new \RuntimeException('No authorization flow started', 1766782800);
+    }
+
+    protected function finishAuthorization(AuthorizationContext $context, bool $approved, string $issuer): ResponseInterface
     {
         $authRequest = $context->getAuthRequest();
         if ($authRequest->getUser() === null) {
@@ -139,7 +159,25 @@ class AuthorizationController
 
         $authRequest->setAuthorizationApproved($approved);
 
-        return $this->server->completeAuthorizationRequest($authRequest, $this->responseFactory->createResponse());
+        try {
+            $response = $this->server->completeAuthorizationRequest($authRequest, $this->responseFactory->createResponse());
+        } catch (OAuthServerException $exception) {
+            throw $this->addIssuerToErrorResponse($exception, $issuer);
+        }
+
+        // The parameters of the response are always at the end, either in the query or in the fragment (implicit grant).
+        return $response->withHeader('Location', $response->getHeaderLine('Location') . '&' . http_build_query(['iss' => $issuer]));
+    }
+
+    /**
+     * Only errors which are sent to the client are authorization responses (RFC 9207, section 2).
+     */
+    private function addIssuerToErrorResponse(OAuthServerException $exception, string $issuer): OAuthServerException
+    {
+        if ($exception->hasRedirect()) {
+            $exception->setPayload([...$exception->getPayload(), 'iss' => $issuer]);
+        }
+        return $exception;
     }
 
     protected function setUserToAuthorizationRequest(AuthorizationContext $context): void

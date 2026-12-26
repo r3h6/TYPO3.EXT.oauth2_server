@@ -7,6 +7,7 @@ namespace R3H6\Oauth2Server\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use R3H6\Oauth2Server\Domain\Factory\AuthorizationServerMetadataFactory;
+use R3H6\Oauth2Server\Utility\IssuerUtility;
 use TYPO3\CMS\Core\Http\JsonResponse;
 
 /***
@@ -26,7 +27,6 @@ class MetadataController
 
     public function showMetadata(ServerRequestInterface $request): ResponseInterface
     {
-        $issuer = (string)$request->getUri()->withUserInfo('')->withPath('')->withQuery('')->withFragment('');
-        return new JsonResponse($this->metadataFactory->create($issuer));
+        return new JsonResponse($this->metadataFactory->create(IssuerUtility::fromRequest($request)));
     }
 }

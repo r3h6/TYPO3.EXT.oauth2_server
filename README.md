@@ -51,7 +51,7 @@ OAuth2 server for TYPO3 based on [PHP League's OAuth2 Server](https://oauth2.the
 - ❌ Client authentication with signed JWT ([RFC 7523])
 - ❌ Mutual TLS ([RFC 8705])
 - ❌ DPoP ([RFC 9449])
-- ❌ Issuer identification ([RFC 9207])
+- ✅ Issuer identification ([RFC 9207])
 - ❌ Resource indicators ([RFC 8707])
 - ❌ Token exchange ([RFC 8693])
 - ❌ Rich authorization requests ([RFC 9396])

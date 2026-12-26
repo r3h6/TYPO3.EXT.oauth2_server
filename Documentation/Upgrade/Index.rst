@@ -111,6 +111,8 @@ Further changes
 *   An unknown client results in the OAuth error :txt:`invalid_client` instead of an internal server error.
 *   The server publishes its endpoints, grant types and scopes under :txt:`/.well-known/oauth-authorization-server`.
     A resource route with the same path is no longer reached. See section ":ref:`discovery`".
+*   Authorization responses contain the additional parameter :txt:`iss`. Clients must ignore it if they do not know it.
+    See section ":ref:`issuerIdentification`".
 
 
 Upgrade from 2.1 to 2.2

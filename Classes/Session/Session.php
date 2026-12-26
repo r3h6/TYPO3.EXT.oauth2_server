@@ -23,6 +23,7 @@ use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 final class Session
 {
     public const AUTH_REQUEST = 'oauth2/authRequest';
+    public const ISSUER = 'oauth2/issuer';
 
     public static function fromRequest(ServerRequestInterface $request): self
     {
@@ -51,8 +52,19 @@ final class Session
         $this->frontendUser->setKey('ses', self::AUTH_REQUEST, serialize($authRequest));
     }
 
+    public function getIssuer(): ?string
+    {
+        return $this->frontendUser->getKey('ses', self::ISSUER);
+    }
+
+    public function setIssuer(string $issuer): void
+    {
+        $this->frontendUser->setKey('ses', self::ISSUER, $issuer);
+    }
+
     public function clear(): void
     {
+        $this->frontendUser->setKey('ses', self::ISSUER, null);
         $this->frontendUser->setKey('ses', self::AUTH_REQUEST, null);
     }
 }
