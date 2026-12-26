@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace R3H6\Oauth2Server\Domain\Bridge;
+namespace R3H6\Oauth2Server\Domain\Repository;
 
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
+use R3H6\Oauth2Server\Domain\Model\AuthCode;
 use R3H6\Oauth2Server\Utility\ScopeUtility;
 
 /***

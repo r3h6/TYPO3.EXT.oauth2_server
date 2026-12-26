@@ -25,9 +25,13 @@ Clients, users and tokens are now read and stored without Extbase. The database 
 
 *   The repositories no longer extend the Extbase repository.
     Methods like :php:`findOneBy()` are not available anymore.
-*   The token repositories in :php:`R3H6\Oauth2Server\Domain\Repository` and the token models in
-    :php:`R3H6\Oauth2Server\Domain\Model` have been removed.
-    Use the classes in :php:`R3H6\Oauth2Server\Domain\Bridge` instead.
+*   The token classes in :php:`R3H6\Oauth2Server\Domain\Bridge` have been moved. They replace the Extbase classes
+    of the same name, so code which used those must be adapted to the new methods:
+
+    *   :php:`AccessToken`, :php:`AuthCode` and :php:`RefreshToken` are now in
+        :php:`R3H6\Oauth2Server\Domain\Model`.
+    *   :php:`AccessTokenRepository`, :php:`AuthCodeRepository` and :php:`RefreshTokenRepository` are now in
+        :php:`R3H6\Oauth2Server\Domain\Repository`.
 *   The models :php:`FrontendUser` and :php:`FrontendUserGroup` have been removed.
     The model :php:`User` only provides the identifier of the user.
 *   The models :php:`Client` and :php:`Scope` no longer extend Extbase classes.

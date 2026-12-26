@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace R3H6\Oauth2Server\Domain\Bridge;
+namespace R3H6\Oauth2Server\Domain\Repository;
 
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;

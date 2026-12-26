@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace R3H6\Oauth2Server\Domain\Bridge;
+namespace R3H6\Oauth2Server\Domain\Repository;
 
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
+use R3H6\Oauth2Server\Domain\Model\AccessToken;
 use R3H6\Oauth2Server\Utility\ScopeUtility;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
