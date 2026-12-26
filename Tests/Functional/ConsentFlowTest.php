@@ -60,15 +60,16 @@ final class ConsentFlowTest extends ApplicationTestCase
     #[Test]
     public function consentPageShowsClientAndRequestedScopes(): void
     {
-        $this->startAuthorization('read write');
+        $this->startAuthorization('api read write');
 
         $response = $this->request('https://localhost/consent');
 
         $body = (string)$response->getBody();
         self::assertSame(200, $response->getStatusCode(), $body);
         self::assertStringContainsString('<em>Test1</em> requested access to:', $body);
-        self::assertStringContainsString('<li>read</li>', $body);
-        self::assertStringContainsString('<li>write</li>', $body);
+        self::assertMatchesRegularExpression('#<li>\s*api\s*</li>#', $body);
+        self::assertMatchesRegularExpression('#<li>\s*Read access\s*</li>#', $body);
+        self::assertMatchesRegularExpression('#<li>\s*Write access\s*</li>#', $body);
     }
 
     #[Test]
