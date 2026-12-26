@@ -45,7 +45,7 @@ class RevokeController implements LoggerAwareInterface
     public function revokeAccessToken(ServerRequestInterface $request): ResponseInterface
     {
         $params = (array)$request->getParsedBody();
-        if (!isset($params['token'])) {
+        if (($params['token'] ?? '') === '') {
             throw OAuthServerException::invalidRequest('Required "token" parameter is missing');
         }
 
@@ -57,36 +57,35 @@ class RevokeController implements LoggerAwareInterface
 
         if ($tokenType === TokenTypes::REFRESH_TOKEN) {
             $refreshToken = $this->tokenService->decodeRefreshToken($params['token']);
-            $tokenId = $this->validateRefreshToken($refreshToken, $client);
-            $this->refreshTokenRepository->revokeRefreshToken($tokenId);
-            $this->accessTokenRepository->revokeAccessToken((string)$refreshToken?->access_token_id);
+            if ($refreshToken !== null) {
+                $tokenId = $this->validateRefreshToken($refreshToken, $client);
+                $this->refreshTokenRepository->revokeRefreshToken($tokenId);
+                $this->accessTokenRepository->revokeAccessToken((string)$refreshToken->access_token_id);
+            }
         }
 
         if ($tokenType === TokenTypes::ACCESS_TOKEN) {
             $accessToken = $this->tokenService->decodeAccessToken($params['token']);
-            $tokenId = $this->validateAccessToken($accessToken, $client);
-            $this->accessTokenRepository->revokeAccessToken($tokenId);
+            if ($accessToken !== null) {
+                $tokenId = $this->validateAccessToken($accessToken, $client);
+                $this->accessTokenRepository->revokeAccessToken($tokenId);
+            }
         }
 
+        // Invalid tokens do not cause an error response (RFC 7009, section 2.2).
         return $this->responseFactory->createResponse()->withStatus(Response::HTTP_OK);
     }
 
-    protected function validateRefreshToken(?\stdClass $token, ClientEntityInterface $client): string
+    protected function validateRefreshToken(\stdClass $token, ClientEntityInterface $client): string
     {
-        if ($token === null) {
-            throw OAuthServerException::invalidRequest('token');
-        }
         if ($token->client_id !== $client->getIdentifier()) {
             throw OAuthServerException::accessDenied('invalid_token');
         }
         return $token->refresh_token_id;
     }
 
-    protected function validateAccessToken(?UnencryptedToken $token, ClientEntityInterface $client): string
+    protected function validateAccessToken(UnencryptedToken $token, ClientEntityInterface $client): string
     {
-        if ($token === null) {
-            throw OAuthServerException::invalidRequest('token');
-        }
         $audience = (array)$token->claims()->get('aud');
         foreach ($audience as $clientId) {
             if ($clientId === $client->getIdentifier()) {
