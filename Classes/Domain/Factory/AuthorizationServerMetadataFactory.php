@@ -35,11 +35,6 @@ class AuthorizationServerMetadataFactory
      */
     private const CODE_CHALLENGE_METHODS = ['S256'];
 
-    private const RESPONSE_TYPES = [
-        GrantTypes::AUTHORIZATION_CODE->value => 'code',
-        GrantTypes::IMPLICIT->value => 'token',
-    ];
-
     public function __construct(
         private readonly Configuration $configuration,
         private readonly AuthorizationServerFactory $authorizationServerFactory,
@@ -53,7 +48,7 @@ class AuthorizationServerMetadataFactory
     public function create(string $issuer): array
     {
         $grantTypes = $this->authorizationServerFactory->getEnabledGrantTypes($this->configuration);
-        $responseTypes = array_values(array_intersect_key(self::RESPONSE_TYPES, array_flip($grantTypes)));
+        $responseTypes = $this->getResponseTypes($grantTypes);
         $supportsCodeChallenge = in_array(GrantTypes::AUTHORIZATION_CODE->value, $grantTypes, true);
         $routes = $this->router->getRoutes();
         $revocationEndpoint = $this->getEndpoint($issuer, $routes->get('oauth_revoke'));
@@ -82,6 +77,19 @@ class AuthorizationServerMetadataFactory
     private function getEndpoint(string $issuer, ?Route $route): ?string
     {
         return $route === null ? null : $issuer . $route->getPath();
+    }
+
+    /**
+     * @param list<string> $grantTypes
+     * @return list<string>
+     */
+    private function getResponseTypes(array $grantTypes): array
+    {
+        $responseTypes = [
+            GrantTypes::AUTHORIZATION_CODE->value => 'code',
+            GrantTypes::IMPLICIT->value => 'token',
+        ];
+        return array_values(array_intersect_key($responseTypes, array_flip($grantTypes)));
     }
 
     /**
