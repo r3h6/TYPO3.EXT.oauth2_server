@@ -4,10 +4,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Environment
 
-You are running inside the project's DDEV web container, not on the host. Run
-tooling directly (`php`, `composer`, `typo3`, `npm`, test binaries) without a
-`ddev` prefix — host-side commands such as `ddev exec` or `ddev composer` are
-not available in here. The docroot is `.Build/public`.
+You are running either inside the project's DDEV web container or in a cloud
+session (Claude Code on the web), never on the host. `IS_DDEV_PROJECT=true` is
+set only inside DDEV.
+
+In both environments, run tooling directly (`php`, `composer`, `npm`, test
+binaries) without a `ddev` prefix — host-side commands such as `ddev exec` or
+`ddev composer` are not available. Project binaries are in `.Build/bin`, the
+docroot is `.Build/public`.
+
+### DDEV
+
+- The `typo3` command, the web server and the MariaDB database are available.
+
+### Cloud session
+
+- The checkout is fresh: run `composer install` first. When running as root,
+  set `COMPOSER_ALLOW_SUPERUSER=1`, otherwise Composer disables the plugins
+  TYPO3 needs.
+- There is no web server, no MariaDB and no Docker daemon, so
+  `Build/Scripts/runTests.sh` does not work. Use the Composer scripts below;
+  functional tests run on SQLite.
+- Only the installed PHP version is available. Rely on CI for the others.
+- The container is temporary: unpushed work is lost when it is reclaimed.
+
+### Checks
+
+Run these before every commit, they work in both environments:
+
+```bash
+composer ci:static
+composer ci:test:unit
+typo3DatabaseDriver=pdo_sqlite composer ci:test:functional
+```
+
+`ci:static` bundles the PHP, YAML and XLIFF linters, the coding standards
+check, PHPStan and the TYPO3 scan.
+
+The extension supports TYPO3 v12, v13 and v14; `composer install` picks the
+newest version the installed PHP allows. To check another one, copy the project
+to a temporary directory and run `composer require typo3/cms-core:^13.4` there,
+so `composer.json` stays unchanged. Do not copy with `git archive`, it leaves
+out `Tests`.
 
 ## Workflow
 
