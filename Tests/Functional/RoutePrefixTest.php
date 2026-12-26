@@ -33,4 +33,14 @@ final class RoutePrefixTest extends ApplicationTestCase
 
         self::assertStringContainsString('unsupported_grant_type', (string)$response->getBody());
     }
+
+    #[Test]
+    public function metadataIsAvailableOutsideOfConfiguredPrefix(): void
+    {
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest('https://localhost/.well-known/oauth-authorization-server')
+        );
+
+        self::assertStringContainsString('"https://localhost/auth/v1/token"', (string)$response->getBody());
+    }
 }

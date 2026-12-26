@@ -30,7 +30,7 @@ OAuth2 server for TYPO3 based on [PHP League's OAuth2 Server](https://oauth2.the
 - ✅ Token
 - ✅ Token revocation ([RFC 7009])
 - ❌ Token introspection ([RFC 7662])
-- ❌ Discovery: authorization server metadata ([RFC 8414])
+- ✅ Discovery: authorization server metadata ([RFC 8414])
 - ❌ Protected resource metadata ([RFC 9728])
 - ❌ Dynamic client registration ([RFC 7591])
 - ❌ Pushed authorization requests ([RFC 9126])
