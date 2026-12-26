@@ -32,6 +32,8 @@ final class RouterFactoryTest extends TestCase
     {
         return [
             'authorization server' => ['/oauth2/token', AuthorizationRouter::class],
+            'metadata' => ['/.well-known/oauth-authorization-server', AuthorizationRouter::class],
+            'other well-known path' => ['/.well-known/openid-configuration', ResourceRouter::class],
             'resource' => ['/api', ResourceRouter::class],
             'resource starting like the prefix' => ['/oauth2-clients', ResourceRouter::class],
         ];

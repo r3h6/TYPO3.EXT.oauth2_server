@@ -109,6 +109,8 @@ Further changes
 *   The revocation of an invalid token is answered with the HTTP status 200 instead of an error.
 *   Passwords and client secrets are checked with the algorithm of their hash, not only with the current default.
 *   An unknown client results in the OAuth error :txt:`invalid_client` instead of an internal server error.
+*   The server publishes its endpoints, grant types and scopes under :txt:`/.well-known/oauth-authorization-server`.
+    A resource route with the same path is no longer reached. See section ":ref:`discovery`".
 
 
 Upgrade from 2.1 to 2.2

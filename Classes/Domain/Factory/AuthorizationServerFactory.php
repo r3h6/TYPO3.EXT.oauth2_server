@@ -7,6 +7,7 @@ namespace R3H6\Oauth2Server\Domain\Factory;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
+use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Grant\ImplicitGrant;
 use League\OAuth2\Server\Grant\PasswordGrant;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
@@ -42,21 +43,7 @@ class AuthorizationServerFactory
     public function __invoke(Configuration $configuration): AuthorizationServer
     {
         $accessTokenTTL = new \DateInterval($configuration->getAccessTokensExpireIn());
-
-        $event = new BeforeAssembleAuthorizationServerEvent(
-            $configuration,
-            $this->getClientRepository($configuration),
-            $this->getAccessTokenRepository($configuration),
-            $this->getScopeRepository($configuration),
-            $this->getResponseType($configuration),
-            $this->getClientCredentialsGrant($configuration),
-            $this->getPasswordGrant($configuration),
-            $this->getAuthCodeGrant($configuration),
-            $this->getRefreshTokenGrant($configuration),
-            $this->getImplicitGrant($configuration),
-        );
-
-        $this->eventDispatcher->dispatch($event);
+        $event = $this->dispatchBeforeAssembleEvent($configuration);
 
         $server = GeneralUtility::makeInstance(
             AuthorizationServer::class,
@@ -86,6 +73,37 @@ class AuthorizationServerFactory
         }
 
         return $server;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getEnabledGrantTypes(Configuration $configuration): array
+    {
+        return array_map(
+            static fn(GrantTypeInterface $grant): string => $grant->getIdentifier(),
+            $this->dispatchBeforeAssembleEvent($configuration)->getEnabledGrants()
+        );
+    }
+
+    private function dispatchBeforeAssembleEvent(Configuration $configuration): BeforeAssembleAuthorizationServerEvent
+    {
+        $event = new BeforeAssembleAuthorizationServerEvent(
+            $configuration,
+            $this->getClientRepository($configuration),
+            $this->getAccessTokenRepository($configuration),
+            $this->getScopeRepository($configuration),
+            $this->getResponseType($configuration),
+            $this->getClientCredentialsGrant($configuration),
+            $this->getPasswordGrant($configuration),
+            $this->getAuthCodeGrant($configuration),
+            $this->getRefreshTokenGrant($configuration),
+            $this->getImplicitGrant($configuration),
+        );
+
+        $this->eventDispatcher->dispatch($event);
+
+        return $event;
     }
 
     protected function getClientRepository(Configuration $configuration): ClientRepositoryInterface

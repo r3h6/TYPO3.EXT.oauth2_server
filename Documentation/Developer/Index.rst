@@ -15,11 +15,40 @@ PSR-14 Events
     * BeforeAssembleAuthorizationServerEvent
     * FinalizeScopesEvent
     * ModifyAuthenticationRedirectEvent
+    * ModifyAuthorizationServerMetadataEvent
     * ModifyAuthorizationServerRoutesEvent
     * ModifyConsentRedirectEvent
     * ModifyResourceServerRoutesEvent
 * **league/oauth2-server:**
     * `RequestEvent <https://oauth2.thephpleague.com/authorization-server/events/>`__
+
+..  _discovery:
+
+Discovery
+=========
+
+Clients can read the endpoints and capabilities of the server from :txt:`/.well-known/oauth-authorization-server`,
+see `RFC 8414 <https://datatracker.ietf.org/doc/html/rfc8414>`__.
+They only need to know the issuer, which is the scheme and host of the server, for example :txt:`https://example.com`.
+The path does not depend on the option :confval:`routePrefix <oauth2-routePrefix>`.
+
+The metadata is public and is created from the configuration:
+
+*   The identifiers of all configured :confval:`scopes <oauth2-scopes>` are listed.
+*   Only grant types which are still enabled after the :php:`BeforeAssembleAuthorizationServerEvent` are listed.
+    This event is therefore also dispatched for metadata requests.
+*   Only the PKCE method :txt:`S256` is listed, although :txt:`plain` is accepted too.
+
+Use the :php:`ModifyAuthorizationServerMetadataEvent` to add, change or remove fields:
+
+..  code-block:: php
+
+    public function __invoke(ModifyAuthorizationServerMetadataEvent $event): void
+    {
+        $metadata = $event->getMetadata();
+        $metadata['service_documentation'] = $event->getIssuer() . '/api-docs';
+        $event->setMetadata($metadata);
+    }
 
 ..  _tokenRevocation:
 
