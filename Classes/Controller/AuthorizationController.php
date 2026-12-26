@@ -6,6 +6,7 @@ namespace R3H6\Oauth2Server\Controller;
 
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -43,7 +44,7 @@ class AuthorizationController
 {
     public function __construct(
         private readonly UserRepository $userRepository,
-        private readonly AccessTokenRepository $accessTokenRepository,
+        private readonly AccessTokenRepositoryInterface $accessTokenRepository,
         private readonly AuthorizationServer $server,
         private readonly LoggerInterface $logger,
         private readonly ResponseFactoryInterface $responseFactory,
@@ -208,7 +209,8 @@ class AuthorizationController
             return false;
         }
 
-        if ($user && $this->accessTokenRepository->hasValidAccessToken($user->getIdentifier(), $client->getIdentifier(), $scopes)) {
+        // Without support for this check the user has to give the consent.
+        if ($user && $this->accessTokenRepository instanceof AccessTokenRepository && $this->accessTokenRepository->hasValidAccessToken($user->getIdentifier(), $client->getIdentifier(), $scopes)) {
             $this->logger->debug('Does not require consent because of valid access token');
             return false;
         }
