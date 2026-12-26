@@ -14,7 +14,7 @@ services:
   R3H6\Oauth2Server\DataProcessing\ConsentProcessor:
     public: true
 
-  R3H6\Oauth2Server\Domain\Bridge\RequestEvent:
+  R3H6\Oauth2Server\EventListener\ForwardLeagueEvents:
     public: true
 
   League\OAuth2\Server\AuthorizationServer:

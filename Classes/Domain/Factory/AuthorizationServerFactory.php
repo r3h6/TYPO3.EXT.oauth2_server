@@ -16,12 +16,12 @@ use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
-use League\OAuth2\Server\RequestEvent as OAuth2RequestEvent;
+use League\OAuth2\Server\RequestEvent;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use R3H6\Oauth2Server\Configuration\Configuration;
-use R3H6\Oauth2Server\Domain\Bridge\RequestEvent;
 use R3H6\Oauth2Server\Event\BeforeAssembleAuthorizationServerEvent;
+use R3H6\Oauth2Server\EventListener\ForwardLeagueEvents;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /***
@@ -84,13 +84,13 @@ class AuthorizationServerFactory
             $server->enableGrantType($event->getImplicitGrant(), $accessTokenTTL);
         }
 
-        $listener = GeneralUtility::makeInstance(RequestEvent::class);
+        $listener = GeneralUtility::makeInstance(ForwardLeagueEvents::class);
         $events = [
-            OAuth2RequestEvent::USER_AUTHENTICATION_FAILED,
-            OAuth2RequestEvent::CLIENT_AUTHENTICATION_FAILED,
-            OAuth2RequestEvent::ACCESS_TOKEN_ISSUED,
-            OAuth2RequestEvent::REFRESH_TOKEN_ISSUED,
-            OAuth2RequestEvent::REFRESH_TOKEN_CLIENT_FAILED,
+            RequestEvent::USER_AUTHENTICATION_FAILED,
+            RequestEvent::CLIENT_AUTHENTICATION_FAILED,
+            RequestEvent::ACCESS_TOKEN_ISSUED,
+            RequestEvent::REFRESH_TOKEN_ISSUED,
+            RequestEvent::REFRESH_TOKEN_CLIENT_FAILED,
         ];
 
         foreach ($events as $event) {
