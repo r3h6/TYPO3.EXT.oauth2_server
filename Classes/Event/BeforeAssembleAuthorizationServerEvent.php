@@ -6,6 +6,7 @@ namespace R3H6\Oauth2Server\Event;
 
 use League\OAuth2\Server\Grant\AuthCodeGrant;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
+use League\OAuth2\Server\Grant\GrantTypeInterface;
 use League\OAuth2\Server\Grant\ImplicitGrant;
 use League\OAuth2\Server\Grant\PasswordGrant;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
@@ -134,5 +135,19 @@ final class BeforeAssembleAuthorizationServerEvent
     public function setImplicitGrant(?ImplicitGrant $implicitGrant): void
     {
         $this->implicitGrant = $implicitGrant;
+    }
+
+    /**
+     * @return list<GrantTypeInterface>
+     */
+    public function getEnabledGrants(): array
+    {
+        return array_values(array_filter([
+            $this->clientCredentialsGrant,
+            $this->passwordGrant,
+            $this->authCodeGrant,
+            $this->refreshTokenGrant,
+            $this->implicitGrant,
+        ]));
     }
 }
