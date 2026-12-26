@@ -64,9 +64,10 @@ class AuthorizationServerMetadataFactory
             'token_endpoint_auth_methods_supported' => self::CLIENT_AUTHENTICATION_METHODS,
             'revocation_endpoint_auth_methods_supported' => $revocationEndpoint === null ? [] : self::CLIENT_AUTHENTICATION_METHODS,
             'code_challenge_methods_supported' => $supportsCodeChallenge ? self::CODE_CHALLENGE_METHODS : [],
+            'authorization_response_iss_parameter_supported' => $responseTypes === [] ? null : true,
         ];
         // Fields without a value must be omitted (RFC 8414, section 3.2).
-        $metadata = array_filter($metadata, static fn(string|array|null $value): bool => $value !== null && $value !== []);
+        $metadata = array_filter($metadata, static fn(string|array|bool|null $value): bool => $value !== null && $value !== []);
 
         $event = new ModifyAuthorizationServerMetadataEvent($this->configuration, $issuer, $metadata);
         $this->eventDispatcher->dispatch($event);

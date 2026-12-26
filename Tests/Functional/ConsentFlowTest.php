@@ -4,8 +4,20 @@ declare(strict_types=1);
 
 namespace R3H6\Oauth2Server\Tests\Functional;
 
+use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\NullLogger;
+use R3H6\Oauth2Server\Configuration\Configuration;
+use R3H6\Oauth2Server\Controller\AuthorizationController;
+use R3H6\Oauth2Server\Domain\Repository\AccessTokenRepository;
+use R3H6\Oauth2Server\Domain\Repository\UserRepository;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\ResponseFactory;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\CMS\Core\Session\UserSessionManager;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -133,6 +145,80 @@ final class ConsentFlowTest extends ApplicationTestCase
         self::assertStringContainsString('Invalid request token', (string)$response->getBody());
     }
 
+    #[Test]
+    public function approvedAuthorizationIdentifiesIssuer(): void
+    {
+        $this->startAuthorization('read');
+
+        $location = $this->submitConsentForm('btn-approve')->getHeaderLine('Location');
+
+        self::assertSame('https://localhost', $this->getQueryParameter($location, 'iss'));
+        self::assertSame('bwqjmz2j2gs', $this->getQueryParameter($location, 'state'));
+    }
+
+    #[Test]
+    public function deniedAuthorizationIdentifiesIssuer(): void
+    {
+        $this->startAuthorization('read');
+
+        $location = $this->submitConsentForm('btn-deny')->getHeaderLine('Location');
+
+        self::assertSame('https://localhost', $this->getQueryParameter($location, 'iss'));
+    }
+
+    #[Test]
+    public function invalidAuthorizationRequestIdentifiesIssuer(): void
+    {
+        $server = self::createStub(AuthorizationServer::class);
+        $server->method('validateAuthorizationRequest')
+            ->willThrowException(OAuthServerException::invalidScope('unknown', 'https://localhost/redirect'));
+        $controller = new AuthorizationController(
+            $this->get(UserRepository::class),
+            $this->get(AccessTokenRepository::class),
+            $server,
+            new NullLogger(),
+            new ResponseFactory(),
+            $this->get(Configuration::class),
+            $this->get(Context::class),
+            $this->get(EventDispatcherInterface::class),
+        );
+
+        try {
+            $controller->startAuthorization(new ServerRequest('https://localhost/oauth2/authorize'));
+            self::fail('The authorization request must be rejected');
+        } catch (OAuthServerException $exception) {
+            $location = $exception->generateHttpResponse(new Response())->getHeaderLine('Location');
+        }
+
+        self::assertSame('invalid_scope', $this->getQueryParameter($location, 'error'));
+        self::assertSame('https://localhost', $this->getQueryParameter($location, 'iss'));
+    }
+
+    #[Test]
+    public function implicitAuthorizationIdentifiesIssuerInFragment(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('tx_oauth2server_domain_model_client')
+            ->update('tx_oauth2server_domain_model_client', ['grant_type' => 'implicit', 'skip_consent' => 1], ['identifier' => self::CLIENT]);
+
+        $location = $this->authorize('read', responseType: 'token')->getHeaderLine('Location');
+
+        self::assertNull(parse_url($location, PHP_URL_QUERY));
+        parse_str((string)parse_url($location, PHP_URL_FRAGMENT), $parameters);
+        self::assertArrayHasKey('access_token', $parameters);
+        self::assertSame('https://localhost', $parameters['iss'] ?? null);
+    }
+
+    #[Test]
+    public function issuerIsTheOriginWhereTheAuthorizationWasStarted(): void
+    {
+        $response = $this->authorize('read', 'https://localhost:8443');
+        self::assertSame('https://localhost/consent', $response->getHeaderLine('Location'), (string)$response->getBody());
+
+        $location = $this->submitConsentForm('btn-approve')->getHeaderLine('Location');
+
+        self::assertSame('https://localhost:8443', $this->getQueryParameter($location, 'iss'));
+    }
+
     private function insertAccessToken(string $scopes): void
     {
         $table = 'tx_oauth2server_domain_model_accesstoken';
@@ -151,10 +237,10 @@ final class ConsentFlowTest extends ApplicationTestCase
         self::assertSame('https://localhost/consent', $response->getHeaderLine('Location'), (string)$response->getBody());
     }
 
-    private function authorize(string $scope): ResponseInterface
+    private function authorize(string $scope, string $origin = 'https://localhost', string $responseType = 'code'): ResponseInterface
     {
-        return $this->request('https://localhost/oauth2/authorize?' . http_build_query([
-            'response_type' => 'code',
+        return $this->request($origin . '/oauth2/authorize?' . http_build_query([
+            'response_type' => $responseType,
             'client_id' => self::CLIENT,
             'redirect_uri' => 'https://localhost/redirect',
             'state' => 'bwqjmz2j2gs',

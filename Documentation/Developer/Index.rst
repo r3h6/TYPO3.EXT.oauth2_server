@@ -50,6 +50,22 @@ Use the :php:`ModifyAuthorizationServerMetadataEvent` to add, change or remove f
         $event->setMetadata($metadata);
     }
 
+Do not change the field :txt:`issuer`, because it must match the :ref:`issuer of the authorization response <issuerIdentification>`.
+
+..  _issuerIdentification:
+
+Issuer identification
+=====================
+
+Every authorization response contains the parameter :txt:`iss` with the issuer of the server,
+see `RFC 9207 <https://datatracker.ietf.org/doc/html/rfc9207>`__. This includes error responses.
+Clients which use several authorization servers compare it with the :txt:`issuer` of the :ref:`metadata <discovery>`
+to detect responses from the wrong server.
+
+..  code-block:: none
+
+    https://client.example.org/callback?code=<code>&state=<state>&iss=https%3A%2F%2Fexample.com
+
 ..  _tokenRevocation:
 
 Token revocation
