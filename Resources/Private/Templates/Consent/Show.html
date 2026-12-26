@@ -7,7 +7,12 @@
         <ul class="scopes">
             <f:for each="{scopes}" as="scope" iteration="i">
                 <f:if condition="{scope.consent}">
-                    <li><f:translate extensionName="Oauth2Server" key="{f:if(condition: '{scope.description}', then: '{scope.description}', else: 'scope_{scope.identifier}')}">{scope.identifier}</f:translate></li>
+                    <li>
+                        <f:if condition="{scope.description}">
+                            <f:then><f:translate extensionName="Oauth2Server" key="{scope.description}">{scope.description}</f:translate></f:then>
+                            <f:else><f:translate extensionName="Oauth2Server" key="scope_{scope.identifier}">{scope.identifier}</f:translate></f:else>
+                        </f:if>
+                    </li>
                 </f:if>
             </f:for>
         </ul>
